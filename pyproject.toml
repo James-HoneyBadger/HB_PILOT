@@ -8,6 +8,7 @@ license = "MIT"
 
 [tool.briefcase.app.hbpilot]
 formal_name = "HB PILOT"
+icon = "packaging/apple/art/hbpilot"
 description = "FREDDIE PILOT, 1981 to today"
 sources = ["src/hbpilot"]
 requires = ["py65==1.2.0", "std-nslog==1.0.3"]
