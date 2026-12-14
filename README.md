@@ -20,4 +20,4 @@ PYTHONPATH=src .venv/bin/python -m unittest discover -s tests -v
 .venv/bin/briefcase build iOS
 ```
 
-Version 0.1.0 is a development preview. App Store distribution, physical iPad testing, debugger, graphics, historical gallery and full compatibility qualification are outstanding. Existing GPLv3 licensing and third-party notices are preserved; App Store licensing clearance is required before distribution.
+Version 0.1.0 is a development preview. App Store distribution, physical iPad testing, debugger, graphics, historical gallery and full compatibility qualification are outstanding. The personal Apple edition is MIT-licensed, except photographs of original handwritten source listings (CC BY 4.0). Third-party dependencies retain their own licenses. See [NOTICE.md](NOTICE.md). A bundled dependency notice audit remains required before App Store distribution.
