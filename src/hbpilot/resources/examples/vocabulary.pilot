@@ -1,0 +1,11 @@
+T:Translate hello into Spanish.
+A:
+M:HOLA
+Y:T:Correct!
+N:T:Hola means hello.
+T:Translate thank you into Spanish.
+A:
+M:GRACIAS
+Y:T:Correct!
+N:T:Gracias means thank you.
+E:

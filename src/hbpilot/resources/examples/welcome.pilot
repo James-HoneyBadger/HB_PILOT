@@ -1,0 +1,11 @@
+T:WELCOME TO HONEY BADGER PILOT
+T:A descendant of FREDDIE PILOT (1981)
+T:What is your name?
+A:NAME
+T:Hello, ${NAME}!
+T:Did you program in the 1980s?
+A:
+M:YES,Y
+Y:T:Welcome back!
+N:T:Welcome to PILOT!
+E:

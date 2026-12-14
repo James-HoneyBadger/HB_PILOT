@@ -1,0 +1,23 @@
+# HB PILOT — Apple Edition
+
+A personal project by James (Freddie) Temple, continuing his 1981 FREDDIE PILOT editor and interpreter on iPad and Mac.
+
+This repository is dedicated to the Apple applications. The cross-platform and embedded implementations remain at [HB PILOT upstream](https://github.com/HoneyBadgerUniverseLLC/HB_PILOT). The preserved engines are pinned in `UPSTREAM_REVISION`.
+
+## Development preview
+
+Six execution modes: restored 1981, reviewed 1981, V4.1, V4.2, V4.2 source compatibility, and modern HB PILOT. Includes the historical 6502 editor, source editor, interactive terminal, examples and cancellation. Original transcription gaps remain documented upstream; this is not a claim of perfect original hardware emulation.
+
+## Build and test
+
+```sh
+python3 -m venv .venv
+.venv/bin/pip install briefcase==0.4.8 toga-cocoa==0.5.7 py65==1.2.0
+PYTHONPATH=src .venv/bin/python -m unittest discover -s tests -v
+.venv/bin/briefcase create macOS
+.venv/bin/briefcase build macOS
+.venv/bin/briefcase create iOS
+.venv/bin/briefcase build iOS
+```
+
+Version 0.1.0 is a development preview. App Store distribution, physical iPad testing, debugger, graphics, historical gallery and full compatibility qualification are outstanding. Existing GPLv3 licensing and third-party notices are preserved; App Store licensing clearance is required before distribution.

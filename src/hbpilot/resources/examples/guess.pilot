@@ -1,0 +1,12 @@
+Q:N=10
+C:N=N+1
+T:Guess a number from 1 to 10.
+%LOOP:A:GUESS
+X:GUESS=N
+Y:J:DONE
+X:GUESS<N
+Y:T:Too low.
+N:T:Too high.
+J:LOOP
+%DONE:T:Correct!
+E:

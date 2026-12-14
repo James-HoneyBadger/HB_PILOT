@@ -1,0 +1,68 @@
+"""Run preserved engines in an isolated worker with cancellable terminal input."""
+import queue
+import sys
+import threading
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent / "engines"))
+from freddie import create_machine
+from terminal import Terminal
+from reviewed_terminal import Terminal as Reviewed
+from v41 import Terminal as V41
+from v42 import Terminal as V42
+
+MODES = ("1981 restored", "1981 reviewed", "FREDDIE V4.1", "FREDDIE V4.2", "V4.2 source", "HB PILOT modern")
+HISTORIC = dict(zip(MODES[:4], (Terminal, Reviewed, V41, V42)))
+
+class Cancelled(Exception):
+    pass
+
+class Session:
+    def __init__(self, source, mode, editor=False):
+        self.source, self.mode, self.editor = source, mode, editor
+        self.events, self.inputs = queue.Queue(), queue.Queue()
+        self.cancelled = threading.Event()
+        self.thread = threading.Thread(target=self.run, daemon=True)
+
+    def emit(self, text):
+        if self.cancelled.is_set():
+            raise Cancelled()
+        self.events.put(("output", text))
+
+    def read(self, prompt="Input: "):
+        self.events.put(("input", prompt))
+        while not self.cancelled.is_set():
+            try:
+                return self.inputs.get(timeout=.1)
+            except queue.Empty:
+                pass
+        raise Cancelled()
+
+    def run(self):
+        try:
+            if self.mode in HISTORIC:
+                parent = HISTORIC[self.mode]
+                owner = self
+                class Interactive(parent):
+                    def emit(self, text):
+                        owner.emit(text)
+                    def char(self):
+                        while not self.keys:
+                            self.keys.extend(owner.read("") + "\r")
+                        return ord(self.keys.popleft()) & 127
+                machine = Interactive(self.source, 0x200 if self.editor else 0x500)
+                status = machine.run(limit=2_000_000)
+                self.emit("\n[" + status + "]\n")
+            else:
+                machine = create_machine(self.source, lambda s: self.emit(s+"\n"), self.read, mode="v42" if self.mode == MODES[4] else "modern")
+                while not machine.done:
+                    if self.cancelled.is_set():
+                        raise Cancelled()
+                    machine.step()
+                self.emit("[END]\n")
+        except Cancelled:
+            self.events.put(("output", "\n[Stopped]\n"))
+        except Exception as exc:
+            self.events.put(("output", "\n[Error: "+str(exc)+"]\n"))
+        finally:
+            self.events.put(("done", ""))

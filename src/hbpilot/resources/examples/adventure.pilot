@@ -1,0 +1,12 @@
+T:You enter a quiet forest. North or east?
+A:
+M:NORTH,N
+Y:J:NORTH
+M:EAST,E
+Y:J:EAST
+T:You turn back.
+E:
+%NORTH:T:You discover a cabin.
+E:
+%EAST:T:You find a river and follow it home.
+E:

@@ -1,0 +1,10 @@
+T:Multiplication practice
+Q:A=10
+Q:B=10
+C:EXPECTED=A*B
+T:What is ${A} times ${B}?
+A:REPLY
+X:REPLY=EXPECTED
+Y:T:Correct!
+N:T:The answer is ${EXPECTED}.
+E:
