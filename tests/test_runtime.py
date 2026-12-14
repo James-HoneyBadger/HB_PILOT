@@ -1,5 +1,6 @@
 import unittest, queue, time
 from hbpilot.runtime import Session, MODES
+from hbpilot.examples import EXAMPLES, ROOT, example_source, example_mode
 
 class RuntimeTests(unittest.TestCase):
     def execute(self, source, mode, answers=(), editor=False):
@@ -33,3 +34,35 @@ class RuntimeTests(unittest.TestCase):
     def test_cancel(self):
         s=Session('A:\nE:',MODES[0]); s.thread.start()
         s.cancelled.set(); s.thread.join(2); self.assertFalse(s.thread.is_alive())
+
+    def test_bundled_examples(self):
+        cases = {
+            "1981": ((), "FREDDIE PILOT LIVES AGAIN!"),
+            "adventure": (("NORTH",), "You discover a cabin."),
+            "geography": (("DES MOINES",), "Correct!"),
+            "guess": (tuple(str(n) for n in range(1, 11)), "Correct!"),
+            "math_quiz": (("0",), "The answer is"),
+            "subroutines": ((), "Double five is 10."),
+            "v42_quiz": (("42",), "CORRECT!"),
+            "v42_strings": (("JAMES",), "HELLO JAMES!"),
+            "vocabulary": (("HOLA", "GRACIAS"), "Correct!"),
+            "welcome": (("JAMES", "YES"), "Welcome back!"),
+        }
+        self.assertEqual(set(cases), set(EXAMPLES))
+        self.assertEqual(set(EXAMPLES), {p.stem for p in ROOT.glob("*.pilot")})
+        for name, (answers, expected) in cases.items():
+            with self.subTest(example=name):
+                self.assertIn(expected, self.execute(
+                    example_source(name), example_mode(name), answers))
+
+    def test_historical_input_across_modes(self):
+        for mode in MODES:
+            with self.subTest(mode=mode):
+                self.assertIn("THANKS", self.execute(
+                    "T:NAME?\nA:\nT:THANKS\nE:", mode, ["JAMES"]))
+
+    def test_v42_wrong_answer(self):
+        for mode in MODES[3:5]:
+            with self.subTest(mode=mode):
+                self.assertIn("THE ANSWER IS 42", self.execute(
+                    example_source("v42_quiz"), mode, ["41"]))

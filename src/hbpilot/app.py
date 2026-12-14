@@ -1,11 +1,11 @@
 import asyncio
 import queue
-from pathlib import Path
 import toga
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
 from .runtime import Session, MODES, HISTORIC
 from .archive_view import ArchiveView
+from .examples import EXAMPLES, example_source, example_mode
 
 class PilotApp(toga.App):
     def startup(self):
@@ -19,12 +19,12 @@ class PilotApp(toga.App):
         self.run_button = toga.Button("Run", on_press=self.run_program)
         self.editor_button = toga.Button("1981 Editor", on_press=self.run_editor)
         self.stop_button = toga.Button("Stop", on_press=self.stop)
-        self.examples = toga.Selection(items=sorted(p.stem for p in (Path(__file__).parent/"resources/examples").glob("*.pilot")), style=Pack(flex=1))
+        self.examples = toga.Selection(items=list(EXAMPLES), style=Pack(flex=1))
         root = toga.Box(style=Pack(direction=COLUMN, padding=12, gap=8))
         root.add(toga.Label("HB PILOT  •  1981–2026", style=Pack(font_size=20, font_weight="bold")))
         root.add(toga.Box(children=[self.mode, self.run_button, self.editor_button, self.stop_button], style=Pack(direction=ROW, gap=6)))
         root.add(toga.Box(children=[self.examples, toga.Button("Load example", on_press=self.load_example)], style=Pack(direction=ROW, gap=6)))
-        root.add(toga.Button("The 1981 Archive", on_press=self.open_archive))
+        root.add(toga.Button("The 1981 Archive — 29 original handwritten pages", on_press=self.open_archive))
         root.add(toga.Label("Program"))
         root.add(self.source)
         root.add(toga.Label("Terminal"))
@@ -45,8 +45,10 @@ class PilotApp(toga.App):
         self.main_window.content = self.studio
 
     def load_example(self, widget):
-        path = Path(__file__).parent/"resources/examples"/(self.examples.value+".pilot")
-        self.source.value = path.read_bytes().decode("ascii") if path.exists() else self.source.value
+        name = self.examples.value
+        if name:
+            self.source.value = example_source(name)
+            self.mode.value = example_mode(name)
 
     def send(self, widget):
         if self.session and self.send_button.enabled:
