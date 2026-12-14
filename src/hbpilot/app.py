@@ -173,7 +173,7 @@ class PilotApp(toga.App):
         self.mode.value = example_mode(name)
         self.filename.value = name
         self.saved.value = "My Programs"
-        self.examples.text = "Examples · " + name
+        self.examples.text = "Examples" if self.main_window.size.width < 640 else "Examples · " + name
         self.status.text = "Loaded " + name
         self.open_studio(widget)
 
@@ -259,6 +259,8 @@ class PilotApp(toga.App):
             return
         if self.canvas in self.panel.children:
             self.panel.remove(self.canvas)
+            self.panel.style.direction = ROW
+            self.panel.style.flex = 1
         drawing = []
         self.output.value = ""
         self.session = Session(self.source.value, self.mode.value, editor, debug=debug)
@@ -287,6 +289,10 @@ class PilotApp(toga.App):
                         continue
                     if kind in ("graphics", "touch"):
                         if self.canvas not in self.panel.children:
+                            # Leave room for the terminal alongside the 320-point canvas.
+                            if self.main_window.size.width < 640:
+                                self.panel.style.direction = COLUMN
+                                self.panel.style.flex = 2
                             self.panel.add(self.canvas)
                         dirty = True
                         if kind == "touch":
