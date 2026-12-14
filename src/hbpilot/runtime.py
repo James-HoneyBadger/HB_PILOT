@@ -10,6 +10,7 @@ from terminal import Terminal
 from reviewed_terminal import Terminal as Reviewed
 from v41 import Terminal as V41
 from v42 import Terminal as V42
+from .multimedia import MultimediaMachine
 
 MODES = ("1981 restored", "1981 reviewed", "FREDDIE V4.1", "FREDDIE V4.2", "V4.2 source", "HB PILOT modern")
 HISTORIC = dict(zip(MODES[:4], (Terminal, Reviewed, V41, V42)))
@@ -21,6 +22,8 @@ class Session:
     def __init__(self, source, mode, editor=False):
         self.source, self.mode, self.editor = source, mode, editor
         self.events, self.inputs = queue.Queue(), queue.Queue()
+        self.touches = queue.Queue()
+        self.tone_done = threading.Event()
         self.cancelled = threading.Event()
         self.thread = threading.Thread(target=self.run, daemon=True)
 
@@ -34,6 +37,26 @@ class Session:
         while not self.cancelled.is_set():
             try:
                 return self.inputs.get(timeout=.1)
+            except queue.Empty:
+                pass
+        raise Cancelled()
+
+    def media(self, kind, value):
+        if self.cancelled.is_set():
+            raise Cancelled()
+        if kind == "tone":
+            self.tone_done.clear()
+        self.events.put((kind, value))
+        if kind == "tone":
+            while not self.tone_done.wait(.05):
+                if self.cancelled.is_set():
+                    raise Cancelled()
+
+    def touch(self):
+        self.events.put(("touch", "Tap or click the graphics canvas."))
+        while not self.cancelled.is_set():
+            try:
+                return self.touches.get(timeout=.1)
             except queue.Empty:
                 pass
         raise Cancelled()
@@ -54,7 +77,10 @@ class Session:
                 status = machine.run(limit=2_000_000)
                 self.emit("\n[" + status + "]\n")
             else:
-                machine = create_machine(self.source, lambda s: self.emit(s+"\n"), self.read, mode="v42" if self.mode == MODES[4] else "modern")
+                if self.mode == MODES[5]:
+                    machine = MultimediaMachine(self.source, lambda s: self.emit(s+"\n"), self.read, self.media, self.touch)
+                else:
+                    machine = create_machine(self.source, lambda s: self.emit(s+"\n"), self.read, mode="v42")
                 while not machine.done:
                     if self.cancelled.is_set():
                         raise Cancelled()

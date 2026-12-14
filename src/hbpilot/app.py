@@ -7,6 +7,7 @@ import toga
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
 from .runtime import Session, MODES, HISTORIC
+from .media_view import paint, play_tone
 from .archive_view import ArchiveView
 from .examples import EXAMPLES, example_source, example_mode
 
@@ -44,7 +45,10 @@ class PilotApp(toga.App):
         root.add(toga.Label("Program", style=Pack(font_weight="bold", font_size=16)))
         root.add(self.source)
         root.add(toga.Box(children=[toga.Label("Terminal", style=Pack(flex=1, font_weight="bold", font_size=16)), self.status], style=Pack(direction=ROW)))
-        root.add(self.output)
+        self.canvas = toga.Canvas(on_press=self.tap, style=Pack(width=320, height=200, background_color="white"))
+        self.waiting_touch = False
+        self.panel = toga.Box(children=[self.output], style=Pack(direction=ROW, flex=1, gap=10))
+        root.add(self.panel)
         root.add(toga.Box(children=[self.answer, self.send_button], style=Pack(direction=ROW, gap=6)))
         root.add(toga.Label("James Temple  •  1981–2026"))
         self.main_window = toga.MainWindow(title="HB PILOT", size=(850, 700))
@@ -124,6 +128,29 @@ class PilotApp(toga.App):
             self.status.text = "Running"
             self.send_button.enabled = False
 
+    def tap(self, widget, x, y, **kwargs):
+        if self.session and self.waiting_touch and not self.session.cancelled.is_set():
+            self.waiting_touch = False
+            self.session.touches.put((max(0, min(319, int(x))), max(0, min(199, int(y)))))
+            self.status.text = "Running"
+
+    async def sound(self, value):
+        session = self.session
+        try:
+            player = play_tone(*value)
+            try:
+                deadline = asyncio.get_running_loop().time() + value[1] / 1000 + .5
+                while player.isPlaying() and asyncio.get_running_loop().time() < deadline:
+                    if session.cancelled.is_set():
+                        break
+                    await asyncio.sleep(.015)
+            finally:
+                player.stop()
+        except Exception as exc:
+            self.output.value += f"[Sound unavailable: {exc}]\n"
+        finally:
+            session.tone_done.set()
+
     def stop(self, widget):
         if self.session:
             self.session.cancelled.set()
@@ -140,6 +167,9 @@ class PilotApp(toga.App):
         if editor and self.mode.value not in HISTORIC:
             self.output.value = "Choose a historical 6502 mode for the original editor."
             return
+        if self.canvas in self.panel.children:
+            self.panel.remove(self.canvas)
+        drawing = []
         self.output.value = ""
         self.session = Session(self.source.value, self.mode.value, editor)
         self.open_button.enabled = self.examples.enabled = False
@@ -151,12 +181,34 @@ class PilotApp(toga.App):
             done = False
             while not done:
                 chunks = []
+                dirty = False
                 for _ in range(2000):
                     try:
                         kind, value = self.session.events.get_nowait()
                     except queue.Empty:
                         break
-                    if kind == "output":
+                    if self.session.cancelled.is_set() and kind in ("touch", "tone", "graphics"):
+                        continue
+                    if kind in ("graphics", "touch"):
+                        if self.canvas not in self.panel.children:
+                            self.panel.add(self.canvas)
+                        dirty = True
+                        if kind == "touch":
+                            self.waiting_touch = True
+                            self.status.text = "Tap the canvas"
+                            chunks.append(value + "\n")
+                            break
+                        if value[0] == "CLEAR":
+                            drawing.clear()
+                        else:
+                            drawing.append(value)
+                    elif kind == "tone":
+                        if dirty:
+                            paint(self.canvas, drawing)
+                            dirty = False
+                        await self.sound(value)
+                        break
+                    elif kind == "output":
                         chunks.append(value.replace("\x0c", ""))
                     elif kind == "input":
                         chunks.append(value)
@@ -164,11 +216,14 @@ class PilotApp(toga.App):
                         self.status.text = "Waiting for input"
                     elif kind == "done":
                         done = True
+                if dirty:
+                    paint(self.canvas, drawing)
                 if chunks:
                     self.output.value = (self.output.value + "".join(chunks))[-100000:]
                 await asyncio.sleep(.03)
         finally:
             self.session.cancelled.set()
+            self.waiting_touch = False
             self.stop_button.enabled = False
             self.status.text = "Ready"
             self.session = None

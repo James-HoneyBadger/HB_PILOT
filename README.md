@@ -33,3 +33,19 @@ PYTHONPATH=src .venv/bin/python -m unittest discover -s tests -v
 ```
 
 Version 0.1.0 is a development preview. App Store distribution, physical iPad testing, debugger, graphics, archive visual qualification and full compatibility qualification are outstanding. The personal Apple edition is MIT-licensed, except photographs of original handwritten source listings (CC BY 4.0). Third-party dependencies retain their own licenses. See [NOTICE.md](NOTICE.md). A bundled dependency notice audit remains required before App Store distribution.
+
+## Graphics, taps and tones
+
+Select **sound_garden**, press **Run**, then tap or click the scene. A flower appears and its horizontal position determines the two notes. These commands are available in **HB PILOT modern** only.
+
+The canvas is 320 by 200 points with (0, 0) at the top left. Coordinates increase rightward and downward. Numeric arguments accept expressions.
+
+- `G:CLEAR` clears the drawing and resets the pen to black.
+- `G:COLOR,BLUE` selects black, white, red, green, blue, yellow, orange, purple or gray.
+- `G:LINE,x1,y1,x2,y2` draws between two points.
+- `G:RECT,x,y,width,height` and `G:FILLRECT,x,y,width,height` use the top left corner.
+- `G:CIRCLE,x,y,radius` and `G:FILLCIRCLE,x,y,radius` use the center.
+- `A:TOUCH,X,Y` waits for one tap or click and stores its coordinates.
+- `S:TONE,440,250` plays a quarter-second tone. Use 40–8000 Hz and 20–2000 milliseconds.
+
+Stop interrupts a pending tap or tone. A run accepts up to 2,000 graphics and sound commands.

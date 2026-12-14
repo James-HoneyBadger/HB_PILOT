@@ -9,6 +9,7 @@ EXAMPLES = {
     "geography": 5,
     "guess": 5,
     "math_quiz": 5,
+    "sound_garden": 5,
     "subroutines": 5,
     "v42_quiz": 3,
     "v42_strings": 3,
