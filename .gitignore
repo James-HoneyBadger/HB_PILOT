@@ -6,3 +6,5 @@ __pycache__/
 
 .briefcase/
 .DS_Store
+
+/logs/

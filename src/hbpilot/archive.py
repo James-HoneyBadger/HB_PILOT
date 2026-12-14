@@ -2,7 +2,7 @@
 from pathlib import Path
 
 ROOT = Path(__file__).parent / "resources" / "archive"
-ATTRIBUTION = ("FREDDIE PILOT handwritten source listings (1981), James (Freddie) Temple; "
+ATTRIBUTION = ("FREDDIE PILOT handwritten source listings (1981), James Temple; "
                "photographed in 2026. CC BY 4.0. Images resized and JPEG recompressed for this app. "
                "Originals: github.com/HoneyBadgerUniverseLLC/HB_PILOT/tree/main/freddie/original/photos")
 

@@ -22,7 +22,7 @@ class ArchiveView:
         self.root.add(toga.Label("Original hexadecimal transcription (unamended)"))
         self.text = toga.MultilineTextInput(readonly=True, style=Pack(flex=1))
         self.root.add(self.text)
-        self.root.add(toga.Label("James (Freddie) Temple • CC BY 4.0 • Resized photographs",style=Pack(font_size=11)))
+        self.root.add(toga.Label("James Temple • CC BY 4.0 • Resized photographs",style=Pack(font_size=11)))
         self.root.add(toga.Button("Attribution and preservation notes",on_press=self.credits))
         self.show()
 

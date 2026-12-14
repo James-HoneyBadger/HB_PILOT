@@ -3,18 +3,21 @@ project_name = "HB-PILOT"
 bundle = "com.jamestemple"
 version = "0.1.0"
 url = "https://github.com/James-HoneyBadger/HB_PILOT"
-author = "James Temple"
-author_email = "developer@example.invalid"
+authors = [{name = "James Temple"}]
 license = "MIT"
 
 [tool.briefcase.app.hbpilot]
 formal_name = "HB PILOT"
 description = "FREDDIE PILOT, 1981 to today"
 sources = ["src/hbpilot"]
-requires = ["py65==1.2.0"]
+requires = ["py65==1.2.0", "std-nslog==1.0.3"]
 
 [tool.briefcase.app.hbpilot.macOS]
 requires = ["toga-cocoa==0.5.7"]
 
 [tool.briefcase.app.hbpilot.iOS]
 requires = ["toga-iOS==0.5.7"]
+
+[tool.briefcase.app.hbpilot.iOS.info]
+UIFileSharingEnabled = true
+LSSupportsOpeningDocumentsInPlace = true

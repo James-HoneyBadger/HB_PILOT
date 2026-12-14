@@ -1,5 +1,8 @@
 import asyncio
 import queue
+import sys
+from pathlib import Path
+from .programs import program_path, save_source
 import toga
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
@@ -10,27 +13,40 @@ from .examples import EXAMPLES, example_source, example_mode
 class PilotApp(toga.App):
     def startup(self):
         self.session = None
-        self.source = toga.MultilineTextInput(value="T:HELLO FROM 1981\nT:FREDDIE PILOT LIVES AGAIN!\nE:", style=Pack(flex=1))
-        self.output = toga.MultilineTextInput(readonly=True, style=Pack(flex=1))
+        self.source = toga.MultilineTextInput(value="T:HELLO FROM 1981\nT:FREDDIE PILOT LIVES AGAIN!\nE:", style=Pack(flex=1, font_family="monospace", font_size=16, color="#19354B", background_color="#FFFFFF"))
+        self.output = toga.MultilineTextInput(readonly=True, style=Pack(flex=1, font_family="monospace", font_size=16, color="#124E46", background_color="#E7F4EF"))
         self.mode = toga.Selection(items=list(MODES), style=Pack(flex=1))
         self.mode.value = MODES[0]
         self.answer = toga.TextInput(placeholder="Terminal input", style=Pack(flex=1), on_confirm=self.send)
         self.send_button = toga.Button("Send", on_press=self.send, enabled=False)
-        self.run_button = toga.Button("Run", on_press=self.run_program)
-        self.editor_button = toga.Button("1981 Editor", on_press=self.run_editor)
-        self.stop_button = toga.Button("Stop", on_press=self.stop)
-        self.examples = toga.Selection(items=list(EXAMPLES), style=Pack(flex=1))
-        root = toga.Box(style=Pack(direction=COLUMN, padding=12, gap=8))
-        root.add(toga.Label("HB PILOT  •  1981–2026", style=Pack(font_size=20, font_weight="bold")))
-        root.add(toga.Box(children=[self.mode, self.run_button, self.editor_button, self.stop_button], style=Pack(direction=ROW, gap=6)))
-        root.add(toga.Box(children=[self.examples, toga.Button("Load example", on_press=self.load_example)], style=Pack(direction=ROW, gap=6)))
-        root.add(toga.Button("The 1981 Archive — 29 original handwritten pages", on_press=self.open_archive))
-        root.add(toga.Label("Program"))
+        self.run_button = toga.Button("Run", on_press=self.run_program, style=Pack(width=68, height=44, background_color="#155D56", color="#FFFFFF"))
+        self.editor_button = toga.Button("1981 Editor", on_press=self.run_editor, style=Pack(height=44))
+        self.stop_button = toga.Button("Stop", on_press=self.stop, enabled=False, style=Pack(height=44))
+        self.examples = toga.Selection(items=["Choose an example…", *EXAMPLES], on_change=self.load_example, style=Pack(height=40))
+        root = toga.Box(style=Pack(direction=COLUMN, margin=16, gap=10))
+        self.status = toga.Label("Ready", style=Pack(font_weight="bold"))
+        root.add(toga.Box(children=[
+            toga.Label("HB PILOT", style=Pack(font_size=23, font_weight="bold", flex=1)),
+            toga.Button("1981 Archive · 29 pages", on_press=self.open_archive),
+        ], style=Pack(direction=ROW, align_items="center")))
+        root.add(toga.Box(children=[self.mode, self.run_button, self.editor_button, self.stop_button], style=Pack(direction=ROW, gap=16, align_items="center")))
+        documents = Path.home() / "Documents" if sys.platform == "ios" else self.paths.documents
+        self.folder = documents / "HB PILOT"
+        self.clean = self.source.value
+        self.filename = toga.TextInput(placeholder="Program name", style=Pack(flex=1))
+        self.saved = toga.Selection(items=self.program_names(), style=Pack(flex=1))
+        self.open_button = toga.Button("Open", on_press=self.open_program, style=Pack(height=40))
+        root.add(self.examples)
+        root.add(toga.Box(children=[
+            self.saved, self.open_button, self.filename,
+            toga.Button("Save As…", on_press=self.save_program, style=Pack(height=40)),
+        ], style=Pack(direction=ROW, gap=12, align_items="center")))
+        root.add(toga.Label("Program", style=Pack(font_weight="bold", font_size=16)))
         root.add(self.source)
-        root.add(toga.Label("Terminal"))
+        root.add(toga.Box(children=[toga.Label("Terminal", style=Pack(flex=1, font_weight="bold", font_size=16)), self.status], style=Pack(direction=ROW)))
         root.add(self.output)
         root.add(toga.Box(children=[self.answer, self.send_button], style=Pack(direction=ROW, gap=6)))
-        root.add(toga.Label("James (Freddie) Temple  •  Historical reconstruction"))
+        root.add(toga.Label("James Temple  •  1981–2026"))
         self.main_window = toga.MainWindow(title="HB PILOT", size=(850, 700))
         self.studio = root
         self.main_window.content = root
@@ -44,16 +60,68 @@ class PilotApp(toga.App):
     def open_studio(self, widget):
         self.main_window.content = self.studio
 
-    def load_example(self, widget):
-        name = self.examples.value
-        if name:
+    def program_names(self):
+        return ["My Programs", *sorted(
+            p.stem for p in self.folder.glob("*.pilot")
+            if p.is_file() and not p.is_symlink() and not p.name.startswith(".")
+        )]
+
+    async def replace_ok(self):
+        return self.source.value == self.clean or await self.main_window.dialog(
+            toga.ConfirmDialog("Discard edits?", "Continue without saving your changes?")
+        )
+
+    async def load_example(self, widget):
+        name = widget.value
+        if name not in EXAMPLES:
+            return
+        widget.value = "Choose an example…"
+        if await self.replace_ok():
             self.source.value = example_source(name)
+            self.clean = self.source.value
             self.mode.value = example_mode(name)
+            self.filename.value = name
+            self.saved.value = "My Programs"
+            self.status.text = "Loaded " + name
+
+    async def open_program(self, widget):
+        if self.saved.value == "My Programs":
+            self.saved.items = self.program_names()
+            self.status.text = "Select a saved program"
+            return
+        try:
+            path = program_path(self.folder, self.saved.value)
+            source = path.read_text(encoding="utf-8-sig")
+            if await self.replace_ok():
+                self.source.value = source
+                self.clean = self.source.value
+                self.filename.value = path.stem
+                self.status.text = "Opened"
+        except (OSError, ValueError) as error:
+            await self.main_window.dialog(toga.ErrorDialog("Cannot open program", str(error)))
+
+    async def save_program(self, widget):
+        try:
+            path = program_path(self.folder, self.filename.value)
+            if path.stem == "My Programs":
+                raise ValueError("Choose another name.")
+            if path.exists() and not await self.main_window.dialog(
+                toga.ConfirmDialog("Replace program?", f"Overwrite {path.name}?")
+            ):
+                return
+            save_source(path, self.source.value)
+            self.clean = self.source.value
+            self.saved.items = self.program_names()
+            self.saved.value = self.filename.value = path.stem
+            self.status.text = "Saved"
+        except (OSError, ValueError) as error:
+            await self.main_window.dialog(toga.ErrorDialog("Cannot save program", str(error)))
 
     def send(self, widget):
         if self.session and self.send_button.enabled:
             self.session.inputs.put(self.answer.value)
             self.answer.value = ""
+            self.status.text = "Running"
             self.send_button.enabled = False
 
     def stop(self, widget):
@@ -74,7 +142,10 @@ class PilotApp(toga.App):
             return
         self.output.value = ""
         self.session = Session(self.source.value, self.mode.value, editor)
+        self.open_button.enabled = self.examples.enabled = False
         self.run_button.enabled = self.editor_button.enabled = False
+        self.stop_button.enabled = True
+        self.status.text = "Running"
         self.session.thread.start()
         try:
             done = False
@@ -90,6 +161,7 @@ class PilotApp(toga.App):
                     elif kind == "input":
                         chunks.append(value)
                         self.send_button.enabled = True
+                        self.status.text = "Waiting for input"
                     elif kind == "done":
                         done = True
                 if chunks:
@@ -97,7 +169,10 @@ class PilotApp(toga.App):
                 await asyncio.sleep(.03)
         finally:
             self.session.cancelled.set()
+            self.stop_button.enabled = False
+            self.status.text = "Ready"
             self.session = None
+            self.open_button.enabled = self.examples.enabled = True
             self.send_button.enabled = False
             self.run_button.enabled = self.editor_button.enabled = True
 
