@@ -6,7 +6,7 @@ This repository is dedicated to the Apple applications. The cross-platform and e
 
 ## Development preview
 
-Six execution modes: restored 1981, reviewed 1981, V4.1, V4.2, V4.2 source compatibility, and modern HB PILOT. Includes the historical 6502 editor, source editor, interactive terminal, examples and cancellation. Original transcription gaps remain documented upstream; this is not a claim of perfect original hardware emulation.
+Six execution modes: restored 1981, reviewed 1981, V4.1, V4.2, V4.2 source compatibility, and modern HB PILOT. Includes the historical 6502 editor, source editor, interactive terminal, examples, cancellation and The 1981 Archive: 29 historical source photographs with matching original transcriptions, navigation and zoom. Original transcription gaps remain documented upstream; this is not a claim of perfect original hardware emulation.
 
 ## Build and test
 
@@ -20,4 +20,4 @@ PYTHONPATH=src .venv/bin/python -m unittest discover -s tests -v
 .venv/bin/briefcase build iOS
 ```
 
-Version 0.1.0 is a development preview. App Store distribution, physical iPad testing, debugger, graphics, historical gallery and full compatibility qualification are outstanding. The personal Apple edition is MIT-licensed, except photographs of original handwritten source listings (CC BY 4.0). Third-party dependencies retain their own licenses. See [NOTICE.md](NOTICE.md). A bundled dependency notice audit remains required before App Store distribution.
+Version 0.1.0 is a development preview. App Store distribution, physical iPad testing, debugger, graphics, archive visual qualification and full compatibility qualification are outstanding. The personal Apple edition is MIT-licensed, except photographs of original handwritten source listings (CC BY 4.0). Third-party dependencies retain their own licenses. See [NOTICE.md](NOTICE.md). A bundled dependency notice audit remains required before App Store distribution.

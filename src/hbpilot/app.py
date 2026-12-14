@@ -5,6 +5,7 @@ import toga
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
 from .runtime import Session, MODES, HISTORIC
+from .archive_view import ArchiveView
 
 class PilotApp(toga.App):
     def startup(self):
@@ -23,6 +24,7 @@ class PilotApp(toga.App):
         root.add(toga.Label("HB PILOT  •  1981–2026", style=Pack(font_size=20, font_weight="bold")))
         root.add(toga.Box(children=[self.mode, self.run_button, self.editor_button, self.stop_button], style=Pack(direction=ROW, gap=6)))
         root.add(toga.Box(children=[self.examples, toga.Button("Load example", on_press=self.load_example)], style=Pack(direction=ROW, gap=6)))
+        root.add(toga.Button("The 1981 Archive", on_press=self.open_archive))
         root.add(toga.Label("Program"))
         root.add(self.source)
         root.add(toga.Label("Terminal"))
@@ -30,8 +32,17 @@ class PilotApp(toga.App):
         root.add(toga.Box(children=[self.answer, self.send_button], style=Pack(direction=ROW, gap=6)))
         root.add(toga.Label("James (Freddie) Temple  •  Historical reconstruction"))
         self.main_window = toga.MainWindow(title="HB PILOT", size=(850, 700))
+        self.studio = root
         self.main_window.content = root
         self.main_window.show()
+
+    def open_archive(self, widget):
+        if not hasattr(self, "archive"):
+            self.archive = ArchiveView(self.open_studio)
+        self.main_window.content = self.archive.root
+
+    def open_studio(self, widget):
+        self.main_window.content = self.studio
 
     def load_example(self, widget):
         path = Path(__file__).parent/"resources/examples"/(self.examples.value+".pilot")
