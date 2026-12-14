@@ -1,5 +1,6 @@
 import asyncio
 import queue
+from .studio_tools import LESSONS, highlight
 import sys
 from pathlib import Path
 from .programs import program_path, save_source
@@ -37,13 +38,20 @@ class PilotApp(toga.App):
         self.filename = toga.TextInput(placeholder="Program name", style=Pack(flex=1))
         self.saved = toga.Selection(items=self.program_names(), style=Pack(flex=1))
         self.open_button = toga.Button("Open", on_press=self.open_program, style=Pack(height=40))
-        root.add(self.examples)
+        self.reference = toga.Button("Reference", on_press=self.show_reference)
+        self.debug_button = toga.Button("Debug", on_press=self.debug_program)
+        self.resume = toga.Button("Continue", enabled=False, on_press=self.continue_program)
+        self.examples.style.flex = 1
+        root.add(toga.Box(children=[self.examples, self.reference, self.debug_button, self.resume],
+                          style=Pack(direction=ROW, gap=14, align_items="center")))
         root.add(toga.Box(children=[
             self.saved, self.open_button, self.filename,
             toga.Button("Save As…", on_press=self.save_program, style=Pack(height=40)),
         ], style=Pack(direction=ROW, gap=12, align_items="center")))
         root.add(toga.Label("Program", style=Pack(font_weight="bold", font_size=16)))
-        root.add(self.source)
+        self.watch = toga.MultilineTextInput(readonly=True, style=Pack(height=54, font_family="monospace", font_size=14))
+        self.editor_area = toga.Box(children=[self.source], style=Pack(direction=COLUMN, flex=1))
+        root.add(self.editor_area)
         root.add(toga.Box(children=[toga.Label("Terminal", style=Pack(flex=1, font_weight="bold", font_size=16)), self.status], style=Pack(direction=ROW)))
         self.canvas = toga.Canvas(on_press=self.tap, style=Pack(width=320, height=200, background_color="white"))
         self.waiting_touch = False
@@ -55,6 +63,66 @@ class PilotApp(toga.App):
         self.studio = root
         self.main_window.content = root
         self.main_window.show()
+        self.source.on_change = self.color_source
+        self.color_source(self.source)
+
+    def color_source(self, widget, **kwargs):
+        if not getattr(self, "_painting", False):
+            self._painting = True
+            try:
+                highlight(widget)
+            finally:
+                self._painting = False
+
+    def show_reference(self, widget):
+        if not hasattr(self, "guide"):
+            rows = toga.Box(style=Pack(direction=COLUMN, gap=9))
+            self.lessons = {}
+            for index, (title, description, sample) in enumerate(LESSONS):
+                button = toga.Button("Load sample", on_press=self.load_lesson, style=Pack(height=40))
+                self.lessons[button] = (index, sample)
+                rows.add(toga.Box(children=[
+                    toga.Label(title, style=Pack(flex=1, font_weight="bold", font_size=16)), button
+                ], style=Pack(direction=ROW, align_items="center")))
+                rows.add(toga.MultilineTextInput(value=description + "\n\n" + sample, readonly=True,
+                    style=Pack(font_family="monospace", font_size=15, height=24*(4+sample.count("\n"))+40)))
+            header = toga.Box(children=[
+                toga.Label("Modern HB PILOT", style=Pack(flex=1, font_weight="bold", font_size=21)),
+                toga.Button("Back", on_press=self.open_studio, style=Pack(height=44))
+            ], style=Pack(direction=ROW, align_items="center"))
+            self.guide = toga.Box(children=[header, toga.ScrollContainer(content=rows, horizontal=False,
+                style=Pack(flex=1))], style=Pack(direction=COLUMN, margin=16, gap=10))
+        self.main_window.content = self.guide
+
+    async def load_lesson(self, widget):
+        if not await self.replace_ok():
+            return
+        index, sample = self.lessons[widget]
+        self.open_studio(widget)
+        self.source.value = self.clean = sample
+        self.filename.value = f"lesson_{index+1}"
+        self.saved.value = "My Programs"
+        self.mode.value = MODES[5]
+        self.examples.text = "Choose an example…"
+        self.status.text = "Run or Debug"
+
+    async def debug_program(self, widget):
+        if self.session:
+            self.release_pause("step")
+        elif self.mode.value == MODES[5]:
+            await self.execute(False, debug=True)
+        else:
+            await self.main_window.dialog(toga.InfoDialog("Step debugger",
+                "Choose HB PILOT modern or load a sample from Reference to debug."))
+
+    def continue_program(self, widget):
+        self.release_pause("continue")
+
+    def release_pause(self, action):
+        if self.session and self.resume.enabled:
+            self.debug_button.enabled = self.resume.enabled = False
+            self.status.text = "Running"
+            self.session.actions.put(action)
 
     def open_archive(self, widget):
         if not hasattr(self, "archive"):
@@ -183,7 +251,7 @@ class PilotApp(toga.App):
     async def run_editor(self, widget):
         await self.execute(True)
 
-    async def execute(self, editor):
+    async def execute(self, editor, debug=False):
         if self.session:
             return
         if editor and self.mode.value not in HISTORIC:
@@ -193,7 +261,13 @@ class PilotApp(toga.App):
             self.panel.remove(self.canvas)
         drawing = []
         self.output.value = ""
-        self.session = Session(self.source.value, self.mode.value, editor)
+        self.session = Session(self.source.value, self.mode.value, editor, debug=debug)
+        self.reference.enabled = self.debug_button.enabled = self.mode.enabled = False
+        if debug:
+            self.source.readonly = True
+            self.debug_button.text = "Step"
+            self.watch.value = ""
+            self.editor_area.add(self.watch)
         self.open_button.enabled = self.examples.enabled = False
         self.run_button.enabled = self.editor_button.enabled = False
         self.stop_button.enabled = True
@@ -224,6 +298,14 @@ class PilotApp(toga.App):
                             drawing.clear()
                         else:
                             drawing.append(value)
+                    elif kind == "pause":
+                        line, values, matched = value
+                        self.watch.value = "Match: " + str(matched) + "    " + "    ".join(
+                            f"{key} = {val}" for key, val in sorted(values.items()))
+                        self.status.text = f"Paused · line {line}"
+                        highlight(self.source, line)
+                        self.debug_button.enabled = self.resume.enabled = True
+                        break
                     elif kind == "tone":
                         if dirty:
                             paint(self.canvas, drawing)
@@ -246,6 +328,13 @@ class PilotApp(toga.App):
         finally:
             self.session.cancelled.set()
             self.waiting_touch = False
+            self.reference.enabled = self.debug_button.enabled = self.mode.enabled = True
+            self.resume.enabled = False
+            if debug:
+                self.debug_button.text = "Debug"
+                self.editor_area.remove(self.watch)
+                self.source.readonly = False
+                self.color_source(self.source)
             self.stop_button.enabled = False
             self.status.text = "Ready"
             self.session = None

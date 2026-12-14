@@ -32,9 +32,23 @@ PYTHONPATH=src .venv/bin/python -m unittest discover -s tests -v
 .venv/bin/briefcase build iOS
 ```
 
-Version 0.1.0 is a development preview. App Store distribution, physical iPad testing, debugger, graphics, archive visual qualification and full compatibility qualification are outstanding. The personal Apple edition is MIT-licensed, except photographs of original handwritten source listings (CC BY 4.0). Third-party dependencies retain their own licenses. See [NOTICE.md](NOTICE.md). A bundled dependency notice audit remains required before App Store distribution.
+Version 0.1.0 is a development preview. App Store distribution, physical iPad testing, archive visual qualification and full compatibility qualification are outstanding. The personal Apple edition is MIT-licensed, except photographs of original handwritten source listings (CC BY 4.0). Third-party dependencies retain their own licenses. See [NOTICE.md](NOTICE.md). A bundled dependency notice audit remains required before App Store distribution.
+
+## Explore the language
+
+Open **Reference** and choose **Load sample** beside any of eight lessons. Samples open in HB PILOT modern. Try the Loops lesson and choose **Debug**. The yellow line is the next instruction. **Step** executes one instruction. Watch the variables and match result below the source. **Continue** runs to completion or the next input request. **Stop** also works while paused.
+
+The editor colors commands, labels, comments, numbers and variable substitutions for programs up to 60,000 UTF-16 code units. Debugging is available in modern mode only. The historical interpreters run normally.
 
 ## Graphics, taps and tones
+
+Choose an example and press **Run**. Each opens in **HB PILOT modern**. Tap or click the canvas when prompted.
+
+| Example | What to try |
+| --- | --- |
+| rainbow_chimes | Play eight colored bars from low C to high C. Try C C G G A A G. |
+| star_trails | Place six stars to form a constellation. Higher stars play higher notes. |
+| treasure_sonar | Find the hidden chest in twelve taps. Blue, yellow and orange rings mark cold, warm and hot guesses. Higher pings mean you are closer. |
 
 Select **sound_garden**, press **Run**, then tap or click the scene. Each tap adds a flower and plays two notes based on its horizontal position. Wait for the notes to finish before tapping again. Press Stop to finish or plant up to 140 flowers per run. These commands are available in **HB PILOT modern** only.
 

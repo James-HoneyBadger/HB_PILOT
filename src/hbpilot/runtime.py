@@ -19,7 +19,11 @@ class Cancelled(Exception):
     pass
 
 class Session:
-    def __init__(self, source, mode, editor=False):
+    def __init__(self, source, mode, editor=False, debug=False):
+        self.output_size = 0
+        self.output_events = 0
+        self.debug = debug and mode == MODES[5]
+        self.actions = queue.Queue()
         self.source, self.mode, self.editor = source, mode, editor
         self.events, self.inputs = queue.Queue(), queue.Queue()
         self.touches = queue.Queue()
@@ -30,13 +34,20 @@ class Session:
     def emit(self, text):
         if self.cancelled.is_set():
             raise Cancelled()
+        self.output_size += len(text)
+        self.output_events += 1
+        if self.output_size > 1048576 or self.output_events > 100000:
+            raise ValueError("Terminal output limit reached")
         self.events.put(("output", text))
 
     def read(self, prompt="Input: "):
         self.events.put(("input", prompt))
         while not self.cancelled.is_set():
             try:
-                return self.inputs.get(timeout=.1)
+                answer = self.inputs.get(timeout=.1)
+                if len(answer) > 16384:
+                    raise ValueError("Terminal input limit reached")
+                return answer
             except queue.Empty:
                 pass
         raise Cancelled()
@@ -63,6 +74,10 @@ class Session:
 
     def run(self):
         try:
+            if self.mode not in MODES:
+                raise ValueError("Unknown execution mode")
+            if len(self.source) > 262144:
+                raise ValueError("Program source limit reached")
             if self.mode in HISTORIC:
                 parent = HISTORIC[self.mode]
                 owner = self
@@ -74,6 +89,12 @@ class Session:
                             self.keys.extend(owner.read("") + "\r")
                         return ord(self.keys.popleft()) & 127
                 machine = Interactive(self.source, 0x200 if self.editor else 0x500)
+                original_step = machine.cpu.step
+                def cancellable_step():
+                    if self.cancelled.is_set():
+                        raise Cancelled()
+                    return original_step()
+                machine.cpu.step = cancellable_step
                 status = machine.run(limit=2_000_000)
                 self.emit("\n[" + status + "]\n")
             else:
@@ -84,6 +105,17 @@ class Session:
                 while not machine.done:
                     if self.cancelled.is_set():
                         raise Cancelled()
+                    if self.debug and machine.pc < len(machine.code):
+                        line = machine.code[machine.pc].line
+                        self.events.put(("pause", (line, machine.variables.copy(), machine.matched)))
+                        while not self.cancelled.is_set():
+                            try:
+                                self.debug = self.actions.get(timeout=.05) == "step"
+                                break
+                            except queue.Empty:
+                                pass
+                        if self.cancelled.is_set():
+                            raise Cancelled()
                     machine.step()
                 self.emit("[END]\n")
         except Cancelled:

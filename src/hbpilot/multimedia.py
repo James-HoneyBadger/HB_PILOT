@@ -21,6 +21,32 @@ class MultimediaMachine(Machine):
         self.event, self.touch = event, touch
         self.media_count = 0
 
+    def expand(self, text):
+        # Bound interpolation before allocating the joined result.
+        parts = []
+        size = 0
+        pos = 0
+        for match in re.finditer(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}", text):
+            literal = text[pos:match.start()]
+            value = str(self.variables.get(match[1].upper(), ""))
+            size += len(literal) + len(value)
+            if size > 65536:
+                raise PilotError("Expanded text limit reached")
+            parts.extend((literal, value))
+            pos = match.end()
+        tail = text[pos:]
+        if size + len(tail) > 65536:
+            raise PilotError("Expanded text limit reached")
+        parts.append(tail)
+        return "".join(parts)
+
+    def step(self):
+        super().step()
+        if len(self.variables) > 256:
+            raise PilotError("Variable count limit reached")
+        if sum(len(v) for v in self.variables.values() if isinstance(v, str)) > 1048576:
+            raise PilotError("Stored text limit reached")
+
     def send_media(self, kind, value):
         self.media_count += 1
         if self.media_count > 2000:
