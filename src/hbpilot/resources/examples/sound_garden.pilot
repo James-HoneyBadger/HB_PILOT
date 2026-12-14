@@ -1,4 +1,4 @@
-T:Tap the sky or grass to plant a musical flower.
+T:Tap to plant flowers. Press Stop when finished.
 G:CLEAR
 G:COLOR,BLUE
 G:FILLRECT,0,0,320,200
@@ -8,7 +8,8 @@ G:COLOR,YELLOW
 G:FILLCIRCLE,277,34,19
 G:COLOR,WHITE
 G:RECT,2,2,316,196
-A:TOUCH,X,Y
+C:COUNT=0
+%PLANT:A:TOUCH,X,Y
 G:COLOR,BLACK
 G:LINE,X,Y,X,195
 G:COLOR,ORANGE
@@ -23,4 +24,8 @@ G:CIRCLE,X,Y,7
 S:TONE,300+X,180
 S:TONE,450+X,260
 T:Flower planted at ${X}, ${Y}.
+C:COUNT=COUNT+1
+X:COUNT<140
+Y:J:PLANT
+T:Garden full! Run again for a fresh garden.
 E:

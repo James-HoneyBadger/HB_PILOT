@@ -23,7 +23,7 @@ class PilotApp(toga.App):
         self.run_button = toga.Button("Run", on_press=self.run_program, style=Pack(width=68, height=44, background_color="#155D56", color="#FFFFFF"))
         self.editor_button = toga.Button("1981 Editor", on_press=self.run_editor, style=Pack(height=44))
         self.stop_button = toga.Button("Stop", on_press=self.stop, enabled=False, style=Pack(height=44))
-        self.examples = toga.Selection(items=["Choose an example…", *EXAMPLES], on_change=self.load_example, style=Pack(height=40))
+        self.examples = toga.Button("Choose an example…", on_press=self.browse_examples, style=Pack(height=40))
         root = toga.Box(style=Pack(direction=COLUMN, margin=16, gap=10))
         self.status = toga.Label("Ready", style=Pack(font_weight="bold"))
         root.add(toga.Box(children=[
@@ -75,18 +75,39 @@ class PilotApp(toga.App):
             toga.ConfirmDialog("Discard edits?", "Continue without saving your changes?")
         )
 
+    def browse_examples(self, widget):
+        if not hasattr(self, "browser"):
+            self.example_buttons = {}
+            rows = toga.Box(style=Pack(direction=COLUMN, gap=6))
+            for name in EXAMPLES:
+                button = toga.Button(name, on_press=self.load_example, style=Pack(height=48))
+                self.example_buttons[name] = button
+                rows.add(toga.Box(children=[
+                    button,
+                    toga.Label(example_mode(name), style=Pack(flex=1)),
+                ], style=Pack(direction=ROW, gap=18, align_items="center")))
+                button.style.width = 190
+            header = toga.Box(children=[
+                toga.Label("Choose an example", style=Pack(font_size=20, font_weight="bold", flex=1)),
+                toga.Button("Cancel", on_press=self.open_studio, style=Pack(height=44)),
+            ], style=Pack(direction=ROW, align_items="center"))
+            self.browser = toga.Box(children=[
+                header, toga.ScrollContainer(content=rows, horizontal=False, style=Pack(flex=1)),
+            ], style=Pack(direction=COLUMN, margin=16, gap=10))
+        self.main_window.content = self.browser
+
     async def load_example(self, widget):
-        name = widget.value
-        if name not in EXAMPLES:
+        name = widget.text
+        if not await self.replace_ok():
             return
-        widget.value = "Choose an example…"
-        if await self.replace_ok():
-            self.source.value = example_source(name)
-            self.clean = self.source.value
-            self.mode.value = example_mode(name)
-            self.filename.value = name
-            self.saved.value = "My Programs"
-            self.status.text = "Loaded " + name
+        self.source.value = example_source(name)
+        self.clean = self.source.value
+        self.mode.value = example_mode(name)
+        self.filename.value = name
+        self.saved.value = "My Programs"
+        self.examples.text = "Examples · " + name
+        self.status.text = "Loaded " + name
+        self.open_studio(widget)
 
     async def open_program(self, widget):
         if self.saved.value == "My Programs":
@@ -97,6 +118,7 @@ class PilotApp(toga.App):
             path = program_path(self.folder, self.saved.value)
             source = path.read_text(encoding="utf-8-sig")
             if await self.replace_ok():
+                self.examples.text = "Choose an example…"
                 self.source.value = source
                 self.clean = self.source.value
                 self.filename.value = path.stem

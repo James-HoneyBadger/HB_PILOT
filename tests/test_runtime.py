@@ -5,6 +5,7 @@ from hbpilot.examples import EXAMPLES, ROOT, example_source, example_mode
 class RuntimeTests(unittest.TestCase):
     def execute(self, source, mode, answers=(), editor=False):
         session=Session(source, mode, editor)
+        taps = iter([(120, 80), (220, 100)])
         session.thread.start()
         output=[]; inputs=iter(answers); deadline=time.monotonic()+5
         try:
@@ -12,7 +13,12 @@ class RuntimeTests(unittest.TestCase):
                 kind,value=session.events.get(timeout=1)
                 if kind=='output': output.append(value)
                 elif kind=='input': session.inputs.put(next(inputs))
-                elif kind=="touch": session.touches.put((120, 80))
+                elif kind=="touch":
+                    point = next(taps, None)
+                    if point is None:
+                        session.cancelled.set()
+                    else:
+                        session.touches.put(point)
                 elif kind=="tone": session.tone_done.set()
                 elif kind=='done': break
             else: self.fail('timeout')
@@ -44,7 +50,7 @@ class RuntimeTests(unittest.TestCase):
             "geography": (("DES MOINES",), "Correct!"),
             "guess": (tuple(str(n) for n in range(1, 11)), "Correct!"),
             "math_quiz": (("-1",), "The answer is"),
-            "sound_garden": ((), "Flower planted at 120, 80."),
+            "sound_garden": ((), "Flower planted at 220, 100."),
             "subroutines": ((), "Double five is 10."),
             "v42_quiz": (("42",), "CORRECT!"),
             "v42_strings": (("JAMES",), "HELLO JAMES!"),

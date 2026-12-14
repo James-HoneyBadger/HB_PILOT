@@ -36,7 +36,7 @@ Version 0.1.0 is a development preview. App Store distribution, physical iPad te
 
 ## Graphics, taps and tones
 
-Select **sound_garden**, press **Run**, then tap or click the scene. A flower appears and its horizontal position determines the two notes. These commands are available in **HB PILOT modern** only.
+Select **sound_garden**, press **Run**, then tap or click the scene. Each tap adds a flower and plays two notes based on its horizontal position. Wait for the notes to finish before tapping again. Press Stop to finish or plant up to 140 flowers per run. These commands are available in **HB PILOT modern** only.
 
 The canvas is 320 by 200 points with (0, 0) at the top left. Coordinates increase rightward and downward. Numeric arguments accept expressions.
 
