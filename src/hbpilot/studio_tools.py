@@ -51,8 +51,10 @@ DARK_RGB = dict(base=(227,232,239), command=(137,199,255), variable=(250,169,222
 def highlight(widget, line=None, mode=MODES[5], dark=False, theme=None):
     from rubicon.objc import NSRange, ObjCClass
     impl = widget._impl
-    view = impl.native_text
-    color = ObjCClass("NSColor")
+    import sys
+    ios = sys.platform == "ios"
+    view = impl.native if ios else impl.native_text
+    color = ObjCClass("UIColor" if ios else "NSColor")
     storage = view.textStorage
     text = widget.value
     length = len(text.encode("utf-16-le")) // 2

@@ -21,7 +21,7 @@ MODES = (
     "FREDDIE PILOT 4.2",
     "FREDDIE PILOT 4.2 (Compatibility)",
     "HB PILOT (Extended)",
-    "PILOT-2027 (Unofficial)",
+    "PILOT II (Unofficial)",
 )
 HISTORIC = dict(zip(MODES[:4], (Terminal, Reviewed, V41, V42)))
 

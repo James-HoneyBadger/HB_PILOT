@@ -12,10 +12,16 @@ from .media_view import paint, play_tone
 from .archive_view import ArchiveView
 from .examples import EXAMPLES, example_source, example_mode
 
-from .mac_ui import MacStudio
-from .terminal_input import attach_terminal, focus_terminal
+import sys
 
-class PilotApp(MacStudio, toga.App):
+PAD = sys.platform == "ios"
+if PAD:
+    from .pad_ui import PadStudio as Studio, attach_terminal, focus_terminal
+else:
+    from .mac_ui import MacStudio as Studio
+    from .terminal_input import attach_terminal, focus_terminal
+
+class PilotApp(Studio, toga.App):
     def startup(self):
         self.session = None
         self.source = toga.MultilineTextInput(value="T:HELLO FROM 1981\nT:FREDDIE PILOT LIVES AGAIN!\nE:", style=Pack(flex=1, font_family="monospace", font_size=16, color="#19354B", background_color="#FFFFFF"))
@@ -31,7 +37,7 @@ class PilotApp(MacStudio, toga.App):
         self.examples = toga.Button("Choose an example…", on_press=self.browse_examples, style=Pack(height=40))
         root = toga.Box(style=Pack(direction=COLUMN, margin=12, gap=8))
         self.status = toga.Label("Ready", style=Pack(font_weight="bold"))
-        documents = self.paths.documents
+        documents = Path.home() / "Documents" if PAD else self.paths.documents
         self.folder = documents / "HB PILOT"
         self.clean = self.source.value
         self.filename = toga.TextInput(placeholder="Program name", style=Pack(flex=1))
@@ -42,13 +48,18 @@ class PilotApp(MacStudio, toga.App):
         self.resume = toga.Button("Continue", enabled=False, on_press=self.continue_program)
         self.examples.style.flex = 1
         for button in (self.run_button, self.stop_button, self.editor_button, self.examples, self.open_button):
-            button.style.height = 30
+            button.style.height = 44 if PAD else 30
         def row(*items):
             return toga.Box(children=list(items), style=Pack(direction=ROW, gap=8, align_items="center"))
 
-        root.add(row(self.mode, self.run_button, self.stop_button, self.debug_button,
-                     self.resume, self.editor_button, self.reference,
-                     toga.Button("Archive", on_press=self.open_archive)))
+        archive = toga.Button("Archive", on_press=self.open_archive)
+        if PAD:
+            self.submit = toga.Button("Send", enabled=False, on_press=self.send)
+            root.add(row(self.mode, self.run_button, self.stop_button, self.debug_button, self.resume))
+            root.add(row(self.editor_button, self.reference, archive, self.submit))
+        else:
+            root.add(row(self.mode, self.run_button, self.stop_button, self.debug_button,
+                         self.resume, self.editor_button, self.reference, archive))
         root.add(row(self.examples, self.saved, self.open_button, self.filename,
                      toga.Button("Save As…", on_press=self.save_program)))
         self.watch = toga.MultilineTextInput(readonly=True, style=Pack(height=54, font_family="monospace", font_size=14))
@@ -66,8 +77,13 @@ class PilotApp(MacStudio, toga.App):
             row(toga.Label("Terminal", style=Pack(font_weight="bold", font_size=16, flex=1)), self.status),
             self.panel,
         ], style=Pack(direction=COLUMN, gap=6, margin_left=4))
-        self.split = toga.SplitContainer(content=[self.program_pane, self.terminal_pane],
-                                        style=Pack(flex=1))
+        panes = [self.program_pane, self.terminal_pane]
+        if PAD:
+            for pane in panes:
+                pane.style.flex = 1
+            self.split = toga.Box(children=panes, style=Pack(direction=COLUMN, gap=10, flex=1))
+        else:
+            self.split = toga.SplitContainer(content=panes, style=Pack(flex=1))
         root.add(self.split)
         self.studio = root
         self.install_menus()
@@ -79,8 +95,8 @@ class PilotApp(MacStudio, toga.App):
         self.main_window.content = self.window_shell
         self.show_page(root)
         self.apply_theme(None)
-        native = self.main_window._impl.native
-        native.setFrameAutosaveName("HB-PILOT-2-Studio")
+        if not PAD:
+            self.main_window._impl.native.setFrameAutosaveName("HB-PILOT-2-Studio")
         self.main_window.show()
         self.restore_layout()
         self.source.on_change = self.color_source
@@ -88,6 +104,8 @@ class PilotApp(MacStudio, toga.App):
         self.mode_changed(self.mode)
 
     def on_running(self):
+        if PAD:
+            return
         # Inspect the actual Cocoa menu after Toga has created it.
         menu = self._impl.native.mainMenu
         titles = []
