@@ -13,7 +13,9 @@ from .media_view import paint, play_tone
 from .archive_view import ArchiveView
 from .examples import EXAMPLES, example_source, example_mode
 
-class PilotApp(toga.App):
+from .mac_ui import MacStudio
+
+class PilotApp(MacStudio, toga.App):
     def startup(self):
         self.session = None
         self.source = toga.MultilineTextInput(value="T:HELLO FROM 1981\nT:FREDDIE PILOT LIVES AGAIN!\nE:", style=Pack(flex=1, font_family="monospace", font_size=16, color="#19354B", background_color="#FFFFFF"))
@@ -59,9 +61,13 @@ class PilotApp(toga.App):
         self.panel = toga.Box(children=[self.output], style=Pack(direction=ROW, flex=1, gap=10))
         root.add(self.panel)
         root.add(toga.Box(children=[self.answer, self.send_button], style=Pack(direction=ROW, gap=6)))
-        root.add(toga.Label("James Temple"))
-        self.main_window = toga.MainWindow(title="HB PILOT", size=(850, 700))
         self.studio = root
+        self.install_menus()
+        root.add(toga.Box(children=[toga.Label("Theme"), self.theme_picker,
+            toga.Label("James Temple", style=Pack(flex=1, text_align="right"))],
+            style=Pack(direction=ROW, gap=10, align_items="center")))
+        self.main_window = toga.MainWindow(title="HB PILOT", size=(850, 700))
+        self.apply_theme(None)
         self.main_window.content = root
         self.main_window.show()
         self.source.on_change = self.color_source
@@ -74,6 +80,7 @@ class PilotApp(toga.App):
         historical_editor, debugger = capabilities(self.mode.value)
         self.editor_button.enabled = historical_editor
         self.debug_button.enabled = debugger
+        self.sync_commands()
         self.color_source(self.source)
 
     def color_source(self, widget, **kwargs):
@@ -134,6 +141,7 @@ class PilotApp(toga.App):
     def release_pause(self, action):
         if self.session and self.resume.enabled:
             self.debug_button.enabled = self.resume.enabled = False
+            self.sync_commands()
             self.status.text = "Running"
             self.session.actions.put(action)
 
@@ -294,6 +302,7 @@ class PilotApp(toga.App):
         self.open_button.enabled = self.examples.enabled = False
         self.run_button.enabled = self.editor_button.enabled = False
         self.stop_button.enabled = True
+        self.sync_commands()
         self.status.text = "Running"
         self.session.thread.start()
         try:
@@ -332,6 +341,7 @@ class PilotApp(toga.App):
                         self.status.text = f"Paused · line {line}"
                         highlight(self.source, line, mode=self.mode.value)
                         self.debug_button.enabled = self.resume.enabled = True
+                        self.sync_commands()
                         break
                     elif kind == "tone":
                         if dirty:

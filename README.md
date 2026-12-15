@@ -61,3 +61,9 @@ The canvas is 320 by 200 points with (0, 0) at the top left. Coordinates increas
 - `S:TONE,440,250` plays a quarter-second tone. Use 40–8000 Hz and 20–2000 milliseconds.
 
 Stop interrupts a pending tap or tone. A run accepts up to 2,000 graphics and sound commands.
+
+## Mac menus and appearance
+
+Use **File** to start a program, open the selected saved program, save by name or browse examples. **Program** includes Run (⌘R), Stop (⌘.), Debug / Step (⌘D), Continue (⌘K) and the historical editor. Available commands depend on the current dialect and execution state.
+
+Choose **Themes** or the selector at the bottom of the studio for HB Standard, Contemporary Classic, Green Screen, Amber or Sinclair. **View** adjusts text size. Both preferences are saved locally. Use **Help** for the language reference and archive, then **View → Return to Studio** (⌘1).
