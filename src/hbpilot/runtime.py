@@ -11,6 +11,7 @@ from reviewed_terminal import Terminal as Reviewed
 from v41 import Terminal as V41
 from v42 import Terminal as V42
 from .multimedia import MultimediaMachine
+from .pilot2027 import Pilot2027
 from .validation import validate_source
 
 MODES = (
@@ -20,6 +21,7 @@ MODES = (
     "FREDDIE PILOT 4.2",
     "FREDDIE PILOT 4.2 (Compatibility)",
     "HB PILOT (Extended)",
+    "PILOT-2027 (Unofficial)",
 )
 HISTORIC = dict(zip(MODES[:4], (Terminal, Reviewed, V41, V42)))
 
@@ -30,7 +32,7 @@ class Session:
     def __init__(self, source, mode, editor=False, debug=False):
         self.output_size = 0
         self.output_events = 0
-        self.debug = debug and mode == MODES[5]
+        self.debug = debug and mode in MODES[5:]
         self.actions = queue.Queue()
         self.source, self.mode, self.editor = source, mode, editor
         self.events, self.inputs = queue.Queue(), queue.Queue()
@@ -121,8 +123,9 @@ class Session:
                 status = machine.run(limit=2_000_000)
                 self.emit("\n[" + status + "]\n")
             else:
-                if self.mode == MODES[5]:
-                    machine = MultimediaMachine(self.source, lambda s: self.emit(s+"\n"), self.read, self.media, self.touch)
+                if self.mode in MODES[5:]:
+                    engine = Pilot2027 if self.mode == MODES[6] else MultimediaMachine
+                    machine = engine(self.source, lambda s: self.emit(s+"\n"), self.read, self.media, self.touch)
                 else:
                     machine = create_machine(self.source, lambda s: self.emit(s+"\n"), self.read, mode="v42")
                 while not machine.done:

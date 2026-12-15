@@ -10,6 +10,40 @@ from .themes import THEMES
 class MacStudio:
     MENU_TITLES = ("File", "Edit", "View", "Program", "Themes", "Interpreter", "Window", "Help")
 
+    def restore_layout(self):
+        self.layout_file = self.paths.config / "studio-layout-v2"
+        try:
+            stacked = self.layout_file.read_text().strip() == "stacked"
+        except OSError:
+            stacked = self.main_window.size.width < 1000
+        self.set_layout(stacked, remember=False)
+
+    def set_layout(self, stacked, remember=True):
+        self.open_studio(None)
+        split = toga.SplitContainer
+        self.split.direction = split.HORIZONTAL if stacked else split.VERTICAL
+        self.split._impl.native.autosaveName = "HBPilot2Stack" if stacked else "HBPilot2Columns"
+        self.balance(None)
+        if remember:
+            try:
+                self.layout_file.parent.mkdir(parents=True, exist_ok=True)
+                self.layout_file.write_text("stacked" if stacked else "columns")
+            except OSError:
+                self.status.text = "Layout preference could not be saved"
+
+    def side_by_side(self, command):
+        self.set_layout(False)
+
+    def stacked(self, command):
+        self.set_layout(True)
+
+    def balance(self, command):
+        native = self.split._impl.native
+        size = native.bounds.size
+        length = size.width if native.isVertical() else size.height
+        if length:
+            native.setPosition((length - native.dividerThickness) / 2, ofDividerAtIndex=0)
+
     def install_window_menu(self):
         self.menu_buttons = {}
         self.menu_bar = toga.Box(style=Pack(direction=ROW, align_items="center",
@@ -75,6 +109,9 @@ class MacStudio:
         add(group.FILE, "Choose Example…", self.browse_examples)
         add(group.FILE, "Refresh Saved Programs", lambda c: self.refresh_programs())
         add(group.VIEW, "Return to Studio", self.open_studio, "1")
+        add(group.VIEW, "Side by Side", self.side_by_side, "2")
+        add(group.VIEW, "Stacked", self.stacked, "3")
+        add(group.VIEW, "Balance Panes", self.balance, "4")
         add(group.VIEW, "Focus Source Editor", lambda c: self.focus_editor())
         add(group.VIEW, "Focus Terminal Input", lambda c: self.focus_terminal())
         add(group.VIEW, "Larger Text", lambda c: self.resize_text(2), "=")
@@ -181,6 +218,8 @@ class MacStudio:
                 elif isinstance(child, toga.Box):
                     tint(child)
         tint(self.studio)
+        tint(self.program_pane)
+        tint(self.terminal_pane)
         for widget in (self.source, self.output, self.watch):
             widget._impl.native_text.usesAdaptiveColorMappingForDarkAppearance = False
         self.source.style.background_color = paper

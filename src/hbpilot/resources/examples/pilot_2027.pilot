@@ -1,0 +1,11 @@
+REM:Squares of odd numbers
+Z:I
+WHILE:I<10
+B:I
+IF:I/2*2=I
+CONTINUE:
+ENDIF:
+C:SQUARE=I*I
+T:${I} squared is ${SQUARE}
+ENDWHILE:
+E:

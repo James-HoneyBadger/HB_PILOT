@@ -7,7 +7,7 @@ class DialectTests(unittest.TestCase):
     def test_capabilities(self):
         self.assertEqual(set(RULES), set(MODES))
         for i, mode in enumerate(MODES):
-            self.assertEqual(capabilities(mode), (i < 4, i == 5))
+            self.assertEqual(capabilities(mode), (i < 4, i >= 5))
 
     def test_historical_syntax_highlighting(self):
         source = 'G:CLEAR\nS:NAME=FREDDIE\nT:#A $B ${NAME}\n%L:E:'

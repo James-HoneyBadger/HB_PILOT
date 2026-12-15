@@ -1,8 +1,8 @@
 [tool.briefcase]
 project_name = "HB-PILOT"
 bundle = "com.jamestemple"
-version = "1.0.0"
-build = 2
+version = "2.0.0"
+build = 3
 url = "https://github.com/James-HoneyBadger/HB_PILOT"
 authors = [{name = "James Temple"}]
 license = "MIT"

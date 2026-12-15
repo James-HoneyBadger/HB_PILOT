@@ -1,4 +1,4 @@
-"""Preflight validation for the six execution dialects; never executes user code."""
+"""Preflight validation for the execution dialects; never executes user code."""
 import re
 
 HISTORICAL = set("TAMYNJUREBZCXQ")
@@ -8,7 +8,10 @@ OPERAND = r"(?:[A-Z]|\x1b[\x00-\x7f])"
 
 
 def validate_source(source, mode_index):
-    modern = mode_index == 5
+    if mode_index == 6:
+        from .pilot2027 import prepare
+        source, _, _ = prepare(source)
+    modern = mode_index in (5, 6)
     if not modern:
         if not source.isascii():
             raise ValueError("Historical source must be ASCII")

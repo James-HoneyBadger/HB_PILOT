@@ -4,9 +4,28 @@ A personal project by James Temple, continuing his 1981 FREDDIE PILOT editor and
 
 This repository is dedicated to the macOS app. The cross-platform and embedded implementations remain at [HB PILOT upstream](https://github.com/HoneyBadgerUniverseLLC/HB_PILOT). The preserved engines are pinned in `UPSTREAM_REVISION`.
 
-## Development preview
+## Version 2 desktop preview
 
-Six interpreters: FREDDIE PILOT (1981 Restoration), FREDDIE PILOT (1981 Repaired), FREDDIE PILOT 4.1, FREDDIE PILOT 4.2, FREDDIE PILOT 4.2 (Compatibility), and HB PILOT (Extended). The Compatibility edition executes source directly instead of emulating the 6502. Includes the historical 6502 editor, source editor, interactive terminal, examples that automatically select their intended execution mode, cancellation and The 1981 Archive: 29 historical source photographs with matching original transcriptions, navigation and zoom. Original transcription gaps remain documented upstream; this is not a claim of perfect original hardware emulation.
+Drag the divider between Program and Terminal. The View menu offers Side by Side (Command-2), Stacked (Command-3) and Balance Panes (Command-4). The window remembers its frame and the app saves the preferred orientation. Command-1 returns to the studio.
+
+Choose the pilot_2027 example and click Run or Debug. PILOT-2027 is an unofficial HB dialect. It extends HB PILOT with integer comparisons in IF and WHILE, an optional ELSE branch, and BREAK and CONTINUE for the innermost loop. Close blocks with ENDIF and ENDWHILE. Each command needs a colon. Conditions update the match flag like X. Blocks can nest up to 64 levels. The interpreter retains the program step limit and source line numbers.
+
+```text
+Z:N
+WHILE:N<5
+B:N
+IF:N=3
+T:Halfway!
+ELSE:
+T:Count ${N}
+ENDIF:
+ENDWHILE:
+E:
+```
+
+## Earlier interpreters
+
+Seven modes include PILOT-2027 (Unofficial) and six earlier interpreters. These are FREDDIE PILOT (1981 Restoration), FREDDIE PILOT (1981 Repaired), FREDDIE PILOT 4.1, FREDDIE PILOT 4.2, FREDDIE PILOT 4.2 (Compatibility), and HB PILOT (Extended). The Compatibility edition executes source directly instead of emulating the 6502. Includes the historical 6502 editor, source editor, interactive terminal, examples that automatically select their intended execution mode, cancellation and The 1981 Archive: 29 historical source photographs with matching original transcriptions, navigation and zoom. Original transcription gaps remain documented upstream; this is not a claim of perfect original hardware emulation.
 
 ## Launch on Mac
 

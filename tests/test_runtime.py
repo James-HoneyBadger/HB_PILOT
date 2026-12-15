@@ -45,6 +45,7 @@ class RuntimeTests(unittest.TestCase):
 
     def test_bundled_examples(self):
         cases = {
+            "pilot_2027": ((), "9 squared is 81"),
             "1981": ((), "FREDDIE PILOT LIVES AGAIN!"),
             "adventure": (("NORTH",), "You discover a cabin."),
             "geography": (("DES MOINES",), "Correct!"),

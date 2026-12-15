@@ -4,6 +4,7 @@ from .runtime import MODES
 
 ROOT = Path(__file__).parent / "resources" / "examples"
 EXAMPLES = {
+    "pilot_2027": 6,
     "1981": 0,
     "adventure": 5,
     "geography": 5,

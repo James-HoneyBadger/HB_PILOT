@@ -29,13 +29,8 @@ class PilotApp(MacStudio, toga.App):
         self.editor_button = toga.Button("1981 Editor", on_press=self.run_editor, style=Pack(height=44))
         self.stop_button = toga.Button("Stop", on_press=self.stop, enabled=False, style=Pack(height=44))
         self.examples = toga.Button("Choose an example…", on_press=self.browse_examples, style=Pack(height=40))
-        root = toga.Box(style=Pack(direction=COLUMN, margin=16, gap=10))
+        root = toga.Box(style=Pack(direction=COLUMN, margin=12, gap=8))
         self.status = toga.Label("Ready", style=Pack(font_weight="bold"))
-        root.add(toga.Box(children=[
-            toga.Label("HB PILOT", style=Pack(font_size=23, font_weight="bold", flex=1)),
-            toga.Button("1981 Archive · 29 pages", on_press=self.open_archive),
-        ], style=Pack(direction=ROW, align_items="center")))
-        root.add(toga.Box(children=[self.mode, self.run_button, self.editor_button, self.stop_button], style=Pack(direction=ROW, gap=16, align_items="center")))
         documents = self.paths.documents
         self.folder = documents / "HB PILOT"
         self.clean = self.source.value
@@ -46,32 +41,48 @@ class PilotApp(MacStudio, toga.App):
         self.debug_button = toga.Button("Debug", on_press=self.debug_program)
         self.resume = toga.Button("Continue", enabled=False, on_press=self.continue_program)
         self.examples.style.flex = 1
-        root.add(toga.Box(children=[self.examples, self.reference, self.debug_button, self.resume],
-                          style=Pack(direction=ROW, gap=14, align_items="center")))
-        root.add(toga.Box(children=[
-            self.saved, self.open_button, self.filename,
-            toga.Button("Save As…", on_press=self.save_program, style=Pack(height=40)),
-        ], style=Pack(direction=ROW, gap=12, align_items="center")))
-        root.add(toga.Label("Program", style=Pack(font_weight="bold", font_size=16)))
+        for button in (self.run_button, self.stop_button, self.editor_button, self.examples, self.open_button):
+            button.style.height = 30
+        def row(*items):
+            return toga.Box(children=list(items), style=Pack(direction=ROW, gap=8, align_items="center"))
+
+        root.add(row(self.mode, self.run_button, self.stop_button, self.debug_button,
+                     self.resume, self.editor_button, self.reference,
+                     toga.Button("Archive", on_press=self.open_archive)))
+        root.add(row(self.examples, self.saved, self.open_button, self.filename,
+                     toga.Button("Save As…", on_press=self.save_program)))
         self.watch = toga.MultilineTextInput(readonly=True, style=Pack(height=54, font_family="monospace", font_size=14))
         self.editor_area = toga.Box(children=[self.source], style=Pack(direction=COLUMN, flex=1))
-        root.add(self.editor_area)
-        root.add(toga.Box(children=[toga.Label("Terminal", style=Pack(flex=1, font_weight="bold", font_size=16)), self.status], style=Pack(direction=ROW)))
         self.canvas = toga.Canvas(on_press=self.canvas_click, style=Pack(width=320, height=200, background_color="white"))
         self.waiting_touch = False
         self.panel = toga.Box(children=[self.output], style=Pack(direction=ROW, flex=1, gap=10))
-        root.add(self.panel)
+        self.program_pane = toga.Box(children=[
+            row(toga.Label("Program", style=Pack(font_weight="bold", font_size=16, flex=1)),
+                toga.Button("Side by Side", on_press=self.side_by_side),
+                toga.Button("Stacked", on_press=self.stacked)),
+            self.editor_area,
+        ], style=Pack(direction=COLUMN, gap=6, margin_right=4))
+        self.terminal_pane = toga.Box(children=[
+            row(toga.Label("Terminal", style=Pack(font_weight="bold", font_size=16, flex=1)), self.status),
+            self.panel,
+        ], style=Pack(direction=COLUMN, gap=6, margin_left=4))
+        self.split = toga.SplitContainer(content=[self.program_pane, self.terminal_pane],
+                                        style=Pack(flex=1))
+        root.add(self.split)
         self.studio = root
         self.install_menus()
         root.add(toga.Box(children=[toga.Label("Theme"), self.theme_picker,
             toga.Label("Copyright © 1981–2026 James Temple", style=Pack(flex=1, text_align="right"))],
             style=Pack(direction=ROW, gap=10, align_items="center")))
-        self.main_window = toga.MainWindow(title="HB PILOT", size=(850, 700))
+        self.main_window = toga.MainWindow(title="HB PILOT 2 — Studio", size=(1220, 780))
         self.install_window_menu()
         self.main_window.content = self.window_shell
         self.show_page(root)
         self.apply_theme(None)
+        native = self.main_window._impl.native
+        native.setFrameAutosaveName("HB-PILOT-2-Studio")
         self.main_window.show()
+        self.restore_layout()
         self.source.on_change = self.color_source
         self.mode.on_change = self.mode_changed
         self.mode_changed(self.mode)
@@ -113,6 +124,13 @@ class PilotApp(MacStudio, toga.App):
             lessons = LESSONS if self.guide_mode == MODES[5] else historical_lessons(self.guide_mode)
             rows = toga.Box(style=Pack(direction=COLUMN, gap=9))
             self.lessons = {}
+            if self.guide_mode == MODES[6]:
+                lessons = [
+                    ("IF, ELSE, ENDIF", "Compare integers with =, !=, <, <=, > or >=. ELSE is optional.",
+                     "C:SCORE=85\nIF:SCORE>=75\nT:Pass\nELSE:\nT:Try again\nENDIF:\nE:"),
+                    ("WHILE, ENDWHILE", "Test before each pass. CONTINUE retests the nearest loop. BREAK leaves it.",
+                     example_source("pilot_2027")),
+                ] + LESSONS
             for index, (title, description, sample) in enumerate(lessons):
                 button = toga.Button("Load sample", on_press=self.load_lesson, style=Pack(height=40))
                 self.lessons[button] = (index, sample)
@@ -145,11 +163,11 @@ class PilotApp(MacStudio, toga.App):
     async def debug_program(self, widget):
         if self.session:
             self.release_pause("step")
-        elif self.mode.value == MODES[5]:
+        elif self.mode.value in MODES[5:]:
             await self.execute(False, debug=True)
         else:
             await self.main_window.dialog(toga.InfoDialog("Step debugger",
-                "Choose HB PILOT (Extended) or load a sample from Reference to debug."))
+                "Choose HB PILOT (Extended) or PILOT-2027 to debug."))
 
     def continue_program(self, widget):
         self.release_pause("continue")
@@ -377,10 +395,8 @@ class PilotApp(MacStudio, toga.App):
                         continue
                     if kind in ("graphics", "touch"):
                         if self.canvas not in self.panel.children:
-                            # Leave room for the terminal alongside the 320-point canvas.
-                            if self.main_window.size.width < 640:
-                                self.panel.style.direction = COLUMN
-                                self.panel.style.flex = 2
+                            # The terminal pane can be much narrower than the window.
+                            self.panel.style.direction = COLUMN
                             self.panel.add(self.canvas)
                         dirty = True
                         if kind == "touch":

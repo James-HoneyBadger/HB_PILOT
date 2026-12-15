@@ -23,6 +23,7 @@ LESSONS = [
 ]
 
 TOKEN = re.compile(r"(?im)^[ \t]*(?P<comment>;[^\n]*|REM:[^\n]*)|(?P<label>%\w+:)|(?P<command>\b(?:REM|[TAMYNJUREBZCXQSG]):)|(?P<variable>\$\{\w+\})|(?P<number>\b\d+\b)")
+TOKEN_2027 = re.compile(TOKEN.pattern.replace("REM|", "IF|ELSE|ENDIF|WHILE|ENDWHILE|BREAK|CONTINUE|REM|"))
 RGB = dict(base=(25,53,75), command=(0,93,161), variable=(141,44,115),
            number=(151,66,12), label=(91,58,165), comment=(42,112,81))
 
@@ -34,7 +35,7 @@ HISTORICAL_TOKEN = re.compile(r"(?m)^(?P<label>%[A-Z]:)|(?P<command>\b[TAMYNJURE
 def spans(text, mode=MODES[5]):
     # NSTextStorage measures offsets in UTF-16 code units.
     pos = units = 0
-    token = TOKEN if mode == MODES[5] else HISTORICAL_TOKEN
+    token = TOKEN_2027 if mode == MODES[6] else TOKEN if mode == MODES[5] else HISTORICAL_TOKEN
     for match in token.finditer(text):
         start, end = match.span(match.lastgroup)
         units += len(text[pos:start].encode("utf-16-le")) // 2
