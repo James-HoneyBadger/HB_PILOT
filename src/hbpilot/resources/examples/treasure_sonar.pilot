@@ -1,4 +1,4 @@
-T:Find the hidden treasure in 12 taps.
+T:Find the hidden treasure in 12 clicks.
 T:Higher pings mean closer. Aim inside 15 points.
 G:CLEAR
 G:COLOR,BLACK
@@ -38,10 +38,10 @@ Y:T:Cold.
 N:T:Warm.
 %NEXT:X:N<12
 Y:J:PING
-T:Out of taps. Here it was!
+T:Out of clicks. Here it was!
 S:TONE,220,300
 J:REVEAL
-%FOUND:T:Treasure found in ${N} taps!
+%FOUND:T:Treasure found in ${N} clicks!
 S:TONE,523,120
 S:TONE,659,120
 S:TONE,784,260

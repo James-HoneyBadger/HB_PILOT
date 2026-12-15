@@ -2,7 +2,6 @@ import asyncio
 import queue
 from .studio_tools import LESSONS, highlight
 from .dialects import RULES, capabilities, historical_lessons
-import sys
 from pathlib import Path
 from .programs import program_path, save_source
 import toga
@@ -14,6 +13,7 @@ from .archive_view import ArchiveView
 from .examples import EXAMPLES, example_source, example_mode
 
 from .mac_ui import MacStudio
+from .terminal_input import attach_terminal, focus_terminal
 
 class PilotApp(MacStudio, toga.App):
     def startup(self):
@@ -22,8 +22,9 @@ class PilotApp(MacStudio, toga.App):
         self.output = toga.MultilineTextInput(readonly=True, style=Pack(flex=1, font_family="monospace", font_size=16, color="#124E46", background_color="#E7F4EF"))
         self.mode = toga.Selection(items=list(MODES), style=Pack(flex=1))
         self.mode.value = MODES[0]
-        self.answer = toga.TextInput(placeholder="Terminal input", style=Pack(flex=1), on_confirm=self.send)
-        self.send_button = toga.Button("Send", on_press=self.send, enabled=False)
+        self.input_waiting = False
+        self.input_prefix = ""
+        attach_terminal(self)
         self.run_button = toga.Button("Run", on_press=self.run_program, style=Pack(width=68, height=44, background_color="#155D56", color="#FFFFFF"))
         self.editor_button = toga.Button("1981 Editor", on_press=self.run_editor, style=Pack(height=44))
         self.stop_button = toga.Button("Stop", on_press=self.stop, enabled=False, style=Pack(height=44))
@@ -56,23 +57,38 @@ class PilotApp(MacStudio, toga.App):
         self.editor_area = toga.Box(children=[self.source], style=Pack(direction=COLUMN, flex=1))
         root.add(self.editor_area)
         root.add(toga.Box(children=[toga.Label("Terminal", style=Pack(flex=1, font_weight="bold", font_size=16)), self.status], style=Pack(direction=ROW)))
-        self.canvas = toga.Canvas(on_press=self.tap, style=Pack(width=320, height=200, background_color="white"))
+        self.canvas = toga.Canvas(on_press=self.canvas_click, style=Pack(width=320, height=200, background_color="white"))
         self.waiting_touch = False
         self.panel = toga.Box(children=[self.output], style=Pack(direction=ROW, flex=1, gap=10))
         root.add(self.panel)
-        root.add(toga.Box(children=[self.answer, self.send_button], style=Pack(direction=ROW, gap=6)))
         self.studio = root
         self.install_menus()
         root.add(toga.Box(children=[toga.Label("Theme"), self.theme_picker,
-            toga.Label("James Temple", style=Pack(flex=1, text_align="right"))],
+            toga.Label("Copyright © 1981–2026 James Temple", style=Pack(flex=1, text_align="right"))],
             style=Pack(direction=ROW, gap=10, align_items="center")))
         self.main_window = toga.MainWindow(title="HB PILOT", size=(850, 700))
+        self.install_window_menu()
+        self.main_window.content = self.window_shell
+        self.show_page(root)
         self.apply_theme(None)
-        self.main_window.content = root
         self.main_window.show()
         self.source.on_change = self.color_source
         self.mode.on_change = self.mode_changed
         self.mode_changed(self.mode)
+
+    def on_running(self):
+        # Inspect the actual Cocoa menu after Toga has created it.
+        menu = self._impl.native.mainMenu
+        titles = []
+        for i in range(int(menu.numberOfItems)):
+            item = menu.itemAtIndex(i)
+            titles.append(str(item.title))
+            submenu = item.submenu
+            if submenu:
+                titles.extend("  " + str(submenu.itemAtIndex(j).title)
+                              for j in range(int(submenu.numberOfItems)))
+        self.paths.config.mkdir(parents=True, exist_ok=True)
+        (self.paths.config / "native-menu-check.txt").write_text("\n".join(titles))
 
     def mode_changed(self, widget, **kwargs):
         if self.session:
@@ -87,7 +103,7 @@ class PilotApp(MacStudio, toga.App):
         if not getattr(self, "_painting", False):
             self._painting = True
             try:
-                highlight(widget, mode=self.mode.value)
+                highlight(widget, mode=self.mode.value, dark=self.dark_theme, theme=self.theme_picker.value)
             finally:
                 self._painting = False
 
@@ -111,7 +127,7 @@ class PilotApp(MacStudio, toga.App):
             ], style=Pack(direction=ROW, align_items="center"))
             self.guide = toga.Box(children=[header, toga.ScrollContainer(content=rows, horizontal=False,
                 style=Pack(flex=1))], style=Pack(direction=COLUMN, margin=16, gap=10))
-        self.main_window.content = self.guide
+        self.show_page(self.guide)
 
     async def load_lesson(self, widget):
         if not await self.replace_ok():
@@ -133,7 +149,7 @@ class PilotApp(MacStudio, toga.App):
             await self.execute(False, debug=True)
         else:
             await self.main_window.dialog(toga.InfoDialog("Step debugger",
-                "Choose HB PILOT modern or load a sample from Reference to debug."))
+                "Choose HB PILOT (Extended) or load a sample from Reference to debug."))
 
     def continue_program(self, widget):
         self.release_pause("continue")
@@ -148,10 +164,12 @@ class PilotApp(MacStudio, toga.App):
     def open_archive(self, widget):
         if not hasattr(self, "archive"):
             self.archive = ArchiveView(self.open_studio)
-        self.main_window.content = self.archive.root
+        self.show_page(self.archive.root)
 
     def open_studio(self, widget):
-        self.main_window.content = self.studio
+        self.show_page(self.studio)
+        if self.input_waiting:
+            self.schedule_terminal_focus()
 
     def program_names(self):
         return ["My Programs", *sorted(
@@ -163,6 +181,24 @@ class PilotApp(MacStudio, toga.App):
         return self.source.value == self.clean or await self.main_window.dialog(
             toga.ConfirmDialog("Discard edits?", "Continue without saving your changes?")
         )
+
+    async def prepare_replacement(self):
+        # Keep browsing available even while the interpreter waits for input.
+        if getattr(self, "_replacing_program", False):
+            return False
+        self._replacing_program = True
+        try:
+            if not await self.replace_ok():
+                return False
+            active = self.session
+            if active:
+                active.cancelled.set()
+                # Let execute() finish its cleanup before changing the source.
+                while self.session is active:
+                    await asyncio.sleep(.03)
+            return True
+        finally:
+            self._replacing_program = False
 
     def browse_examples(self, widget):
         if not hasattr(self, "browser"):
@@ -183,13 +219,11 @@ class PilotApp(MacStudio, toga.App):
             self.browser = toga.Box(children=[
                 header, toga.ScrollContainer(content=rows, horizontal=False, style=Pack(flex=1)),
             ], style=Pack(direction=COLUMN, margin=16, gap=10))
-        self.main_window.content = self.browser
+        self.show_page(self.browser)
 
     async def load_example(self, widget):
-        if self.session:
-            return
         name = widget.text
-        if not await self.replace_ok():
+        if not await self.prepare_replacement():
             return
         self.source.value = example_source(name)
         self.clean = self.source.value
@@ -198,10 +232,9 @@ class PilotApp(MacStudio, toga.App):
         self.filename.value = name
         self.saved.value = "My Programs"
         self.examples.text = "Examples" if self.main_window.size.width < 640 else "Examples · " + name
-        self.status.text = "Loaded " + name
+        self.output.value = ""
+        self.status.text = "Loaded " + name + " — Run or Debug"
         self.open_studio(widget)
-        if sys.platform == "darwin":
-            await self.run_program(widget)
 
     def refresh_programs(self):
         self.saved.items = self.program_names()
@@ -214,7 +247,8 @@ class PilotApp(MacStudio, toga.App):
         try:
             path = program_path(self.folder, self.saved.value)
             source = path.read_text(encoding="utf-8-sig")
-            if await self.replace_ok():
+            if await self.prepare_replacement():
+                self.output.value = ""
                 self.examples.text = "Choose an example…"
                 self.source.value = source
                 self.clean = self.source.value
@@ -240,14 +274,38 @@ class PilotApp(MacStudio, toga.App):
         except (OSError, ValueError) as error:
             await self.main_window.dialog(toga.ErrorDialog("Cannot save program", str(error)))
 
-    def send(self, widget):
-        if self.session and self.send_button.enabled:
-            self.session.inputs.put(self.answer.value)
-            self.answer.value = ""
-            self.status.text = "Running"
-            self.send_button.enabled = False
+    def set_input_waiting(self, waiting):
+        if waiting:
+            self.input_prefix = self.output.value
+        self.input_waiting = waiting
+        self.output.readonly = not waiting
+        self.style_terminal_input()
+        self.sync_commands()
+        if waiting:
+            self.schedule_terminal_focus()
 
-    def tap(self, widget, x, y, **kwargs):
+    def schedule_terminal_focus(self):
+        session = self.session
+        asyncio.get_running_loop().call_later(.08, self.focus_waiting_terminal, session)
+
+    def focus_waiting_terminal(self, session):
+        if session is self.session and self.input_waiting and self.current_page is self.studio:
+            focus_terminal(self)
+
+    def send(self, widget):
+        if self.session and self.input_waiting:
+            text = self.output.value
+            if not text.startswith(self.input_prefix):
+                self.output.value = self.input_prefix
+                return
+            answer = text[len(self.input_prefix):]
+            self.set_input_waiting(False)
+            self.output.value = text + "\n"
+            self.output.scroll_to_bottom()
+            self.status.text = "Running"
+            self.session.inputs.put(answer)
+
+    def canvas_click(self, widget, x, y, **kwargs):
         if self.session and self.waiting_touch and not self.session.cancelled.is_set():
             self.waiting_touch = False
             self.session.touches.put((max(0, min(319, int(x))), max(0, min(199, int(y)))))
@@ -281,7 +339,7 @@ class PilotApp(MacStudio, toga.App):
         await self.execute(True)
 
     async def execute(self, editor, debug=False):
-        if self.session:
+        if self.session or getattr(self, "_replacing_program", False):
             return
         if editor and self.mode.value not in HISTORIC:
             self.output.value = "Choose a historical 6502 mode for the original editor."
@@ -299,7 +357,7 @@ class PilotApp(MacStudio, toga.App):
             self.debug_button.text = "Step"
             self.watch.value = ""
             self.editor_area.add(self.watch)
-        self.open_button.enabled = self.examples.enabled = False
+        # Open and Examples stay available as escape routes from execution.
         self.run_button.enabled = self.editor_button.enabled = False
         self.stop_button.enabled = True
         self.sync_commands()
@@ -327,7 +385,7 @@ class PilotApp(MacStudio, toga.App):
                         dirty = True
                         if kind == "touch":
                             self.waiting_touch = True
-                            self.status.text = "Tap the canvas"
+                            self.status.text = "Click the canvas"
                             chunks.append(value + "\n")
                             break
                         if value[0] == "CLEAR":
@@ -339,7 +397,7 @@ class PilotApp(MacStudio, toga.App):
                         self.watch.value = "Match: " + str(matched) + "    " + "    ".join(
                             f"{key} = {val}" for key, val in sorted(values.items()))
                         self.status.text = f"Paused · line {line}"
-                        highlight(self.source, line, mode=self.mode.value)
+                        highlight(self.source, line, mode=self.mode.value, dark=self.dark_theme, theme=self.theme_picker.value)
                         self.debug_button.enabled = self.resume.enabled = True
                         self.sync_commands()
                         break
@@ -353,14 +411,22 @@ class PilotApp(MacStudio, toga.App):
                         chunks.append(value.replace("\x0c", ""))
                     elif kind == "input":
                         chunks.append(value)
-                        self.send_button.enabled = True
-                        self.status.text = "Waiting for input"
+                        if not self.session.cancelled.is_set():
+                            self.output.value = (self.output.value + "".join(chunks))[-100000:]
+                            chunks.clear()
+                            self.status.text = "INPUT REQUIRED — Type in terminal; Return to send"
+                            self.set_input_waiting(True)
+                        break
                     elif kind == "done":
                         done = True
                 if dirty:
                     paint(self.canvas, drawing)
                 if chunks:
+                    if self.input_waiting and self.session.cancelled.is_set():
+                        self.output.value = self.input_prefix
+                        self.set_input_waiting(False)
                     self.output.value = (self.output.value + "".join(chunks))[-100000:]
+                    self.output.scroll_to_bottom()
                 await asyncio.sleep(.03)
         finally:
             self.session.cancelled.set()
@@ -376,7 +442,7 @@ class PilotApp(MacStudio, toga.App):
             self.status.text = "Ready"
             self.session = None
             self.open_button.enabled = self.examples.enabled = True
-            self.send_button.enabled = False
+            self.set_input_waiting(False)
             self.run_button.enabled = True
             self.mode_changed(self.mode)
 

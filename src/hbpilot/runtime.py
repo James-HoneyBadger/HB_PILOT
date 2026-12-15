@@ -11,8 +11,16 @@ from reviewed_terminal import Terminal as Reviewed
 from v41 import Terminal as V41
 from v42 import Terminal as V42
 from .multimedia import MultimediaMachine
+from .validation import validate_source
 
-MODES = ("1981 restored", "1981 reviewed", "FREDDIE V4.1", "FREDDIE V4.2", "V4.2 source", "HB PILOT modern")
+MODES = (
+    "FREDDIE PILOT (1981 Restoration)",
+    "FREDDIE PILOT (1981 Repaired)",
+    "FREDDIE PILOT 4.1",
+    "FREDDIE PILOT 4.2",
+    "FREDDIE PILOT 4.2 (Compatibility)",
+    "HB PILOT (Extended)",
+)
 HISTORIC = dict(zip(MODES[:4], (Terminal, Reviewed, V41, V42)))
 
 class Cancelled(Exception):
@@ -64,7 +72,7 @@ class Session:
                     raise Cancelled()
 
     def touch(self):
-        self.events.put(("touch", "Tap or click the graphics canvas."))
+        self.events.put(("touch", "Click the graphics canvas."))
         while not self.cancelled.is_set():
             try:
                 return self.touches.get(timeout=.1)
@@ -78,6 +86,10 @@ class Session:
                 raise ValueError("Unknown execution mode")
             if len(self.source) > 262144:
                 raise ValueError("Program source limit reached")
+            try:
+                validate_source(self.source, MODES.index(self.mode))
+            except ValueError as exc:
+                raise ValueError(f"{self.mode}: {exc}") from exc
             if self.mode in HISTORIC:
                 parent = HISTORIC[self.mode]
                 owner = self
@@ -93,6 +105,17 @@ class Session:
                 def cancellable_step():
                     if self.cancelled.is_set():
                         raise Cancelled()
+                    # The original editor can change its in-memory program.
+                    # Revalidate at the interpreter entry before executing it.
+                    if self.editor and machine.cpu.pc == 0x500:
+                        end = machine.mem[0xe2] + 256 * machine.mem[0xe3]
+                        if not 0xa00 <= end < 0x1000:
+                            raise ValueError("Invalid historical text buffer")
+                        current = bytes(machine.mem[0xa00:end]).decode("ascii")
+                        try:
+                            validate_source(current, MODES.index(self.mode))
+                        except ValueError as exc:
+                            raise ValueError(f"{self.mode}: {exc}") from exc
                     return original_step()
                 machine.cpu.step = cancellable_step
                 status = machine.run(limit=2_000_000)

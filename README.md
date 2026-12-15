@@ -6,7 +6,7 @@ This repository is dedicated to the macOS app. The cross-platform and embedded i
 
 ## Development preview
 
-Six execution modes: restored 1981, reviewed 1981, V4.1, V4.2, V4.2 source compatibility, and modern HB PILOT. Includes the historical 6502 editor, source editor, interactive terminal, examples that automatically select their intended execution mode, cancellation and The 1981 Archive: 29 historical source photographs with matching original transcriptions, navigation and zoom. Original transcription gaps remain documented upstream; this is not a claim of perfect original hardware emulation.
+Six interpreters: FREDDIE PILOT (1981 Restoration), FREDDIE PILOT (1981 Repaired), FREDDIE PILOT 4.1, FREDDIE PILOT 4.2, FREDDIE PILOT 4.2 (Compatibility), and HB PILOT (Extended). The Compatibility edition executes source directly instead of emulating the 6502. Includes the historical 6502 editor, source editor, interactive terminal, examples that automatically select their intended execution mode, cancellation and The 1981 Archive: 29 historical source photographs with matching original transcriptions, navigation and zoom. Original transcription gaps remain documented upstream; this is not a claim of perfect original hardware emulation.
 
 ## Launch on Mac
 
@@ -34,21 +34,25 @@ Version 1.0.0 is in preparation for App Store review. Mac App Store distribution
 
 ## Explore the language
 
-Open **Reference** and choose **Load sample** beside any of eight lessons. Samples open in HB PILOT modern. Try the Loops lesson and choose **Debug**. The yellow line is the next instruction. **Step** executes one instruction. Watch the variables and match result below the source. **Continue** runs to completion or the next input request. **Stop** also works while paused.
+Open **Reference** and choose **Load sample** beside any of eight lessons. Samples open in HB PILOT (Extended). Try the Loops lesson and choose **Debug**. The yellow line is the next instruction. **Step** executes one instruction. Watch the variables and match result below the source. **Continue** runs to completion or the next input request. **Stop** also works while paused.
 
 The editor colors commands, labels, comments, numbers and variable substitutions for programs up to 60,000 UTF-16 code units. Debugging is available in modern mode only. The historical interpreters run normally.
 
-## Graphics, taps and tones
+## Dialect validation
 
-Choose an example and press **Run**. Each opens in **HB PILOT modern**. Tap or click the canvas when prompted.
+Run and Debug check the entire source against the selected interpreter before any program output, including conditional branches and label references. Errors identify the dialect and source line. Graphics, sound, named variables and modern string assignments require HB PILOT (Extended). Historical modes use single-letter identifiers and packed decimal operands; division requires V4.1 or later, and string variables and random generation require V4.2. The original editor also checks its edited text at interpreter entry. Validation does not guarantee that every recovered 6502 instruction works correctly; runtime errors and historical limitations remain possible.
+
+## Graphics, clicks and tones
+
+Choose an example to load it immediately, then press **Run** or **Debug**. Each opens in **HB PILOT (Extended)**. When a program requests keyboard input, the terminal receives keyboard focus at the prompt; type directly in the terminal and press Return. Earlier output is protected from edits. Click the canvas when prompted. Stop cancels a running program. You can also choose another example, open a saved program, or start a new program without answering the current prompt; unsaved edits are protected by a confirmation dialog.
 
 | Example | What to try |
 | --- | --- |
 | rainbow_chimes | Play eight colored bars from low C to high C. Try C C G G A A G. |
 | star_trails | Place six stars to form a constellation. Higher stars play higher notes. |
-| treasure_sonar | Find the hidden chest in twelve taps. Blue, yellow and orange rings mark cold, warm and hot guesses. Higher pings mean you are closer. |
+| treasure_sonar | Find the hidden chest in twelve clicks. Blue, yellow and orange rings mark cold, warm and hot guesses. Higher pings mean you are closer. |
 
-Select **sound_garden**, press **Run**, then tap or click the scene. Each tap adds a flower and plays two notes based on its horizontal position. Wait for the notes to finish before tapping again. Press Stop to finish or plant up to 140 flowers per run. These commands are available in **HB PILOT modern** only.
+Select **sound_garden**, press **Run**, then click the scene. Each click adds a flower and plays two notes based on its horizontal position. Wait for the notes to finish before clicking again. Press Stop to finish or plant up to 140 flowers per run. These commands are available in **HB PILOT (Extended)** only.
 
 The canvas is 320 by 200 points with (0, 0) at the top left. Coordinates increase rightward and downward. Numeric arguments accept expressions.
 
@@ -57,13 +61,13 @@ The canvas is 320 by 200 points with (0, 0) at the top left. Coordinates increas
 - `G:LINE,x1,y1,x2,y2` draws between two points.
 - `G:RECT,x,y,width,height` and `G:FILLRECT,x,y,width,height` use the top left corner.
 - `G:CIRCLE,x,y,radius` and `G:FILLCIRCLE,x,y,radius` use the center.
-- `A:TOUCH,X,Y` waits for one tap or click and stores its coordinates.
+- `A:TOUCH,X,Y` waits for one click and stores its coordinates.
 - `S:TONE,440,250` plays a quarter-second tone. Use 40–8000 Hz and 20–2000 milliseconds.
 
-Stop interrupts a pending tap or tone. A run accepts up to 2,000 graphics and sound commands.
+Stop interrupts a pending click or tone. A run accepts up to 2,000 graphics and sound commands.
 
 ## Mac menus and appearance
 
 Use **File** to start a program, open the selected saved program, save by name or browse examples. **Program** includes Run (⌘R), Stop (⌘.), Debug / Step (⌘D), Continue (⌘K) and the historical editor. Available commands depend on the current dialect and execution state.
 
-Choose **Themes** or the selector at the bottom of the studio for HB Standard, Contemporary Classic, Green Screen, Amber or Sinclair. **View** adjusts text size. Both preferences are saved locally. Use **Help** for the language reference and archive, then **View → Return to Studio** (⌘1).
+Choose **Themes** or the selector at the bottom of the studio for HB Standard (cool white and teal), Contemporary Classic (warm ivory and parchment), Graphite (neutral charcoal with an amber terminal), or Deep Ocean (midnight navy with a cyan terminal). **View** adjusts text size. Both preferences are saved locally. Use **Help** for the language reference and archive, then **View → Return to Studio** (⌘1).

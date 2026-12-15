@@ -2,12 +2,12 @@
 from .runtime import MODES, HISTORIC
 
 RULES = {
-    MODES[0]: ('Recovered FREDDIE PILOT (1981)', 'Original editor V3.0 and interpreter V4.0. Uppercase ASCII, single-letter historical identifiers and a 1536-byte text area including the end marker. Not all recovered instructions or editor operations are qualified.'),
-    MODES[1]: ('Reviewed FREDDIE PILOT (1981)', 'Separate restoration repairs. Uppercase ASCII, single-letter identifiers, two-digit packed decimal, #A numeric output. Matching and conditional repairs are reconstructed; strings and random generation are not fully qualified.'),
-    MODES[2]: ('FREDDIE PILOT V4.1', 'Reviewed 6502 dialect plus two-digit packed decimal division. Numeric input uses two digits. The quotient is stored in the chosen variable; remainder is at $19. Strings and random generation are not fully qualified.'),
-    MODES[3]: ('FREDDIE PILOT V4.2', '6502 repair edition. Uppercase ASCII, A-Z identifiers, numeric values modulo 100, two-digit numeric input, strings up to 14 characters, plain answers up to 48 characters. Q:01 through Q:99 returns a value in #Z.'),
-    MODES[4]: ('FREDDIE PILOT V4.2 source compatibility', 'Independent source interpreter, not a 6502 emulator. Uppercase ASCII commands, single-letter A-Z labels and variables; 1536-byte text buffer including end marker. Numeric values modulo 100. Q:nn returns in #Z. No historical terminal editor.'),
-    MODES[5]: ('Modern HB PILOT', 'Case-insensitive command names and labels, named variables and ${NAME} interpolation, integer expressions, string assignment, graphics and sound. Modern step debugger available.'),
+    MODES[0]: (MODES[0], 'Original editor V3.0 and interpreter V4.0. Uppercase ASCII, single-letter historical identifiers and a 1536-byte text area including the end marker. Not all recovered instructions or editor operations are qualified.'),
+    MODES[1]: (MODES[1], 'Separate restoration repairs. Uppercase ASCII, single-letter identifiers, two-digit packed decimal, #A numeric output. Matching and conditional repairs are reconstructed; strings and random generation are not fully qualified.'),
+    MODES[2]: (MODES[2], 'Reviewed 6502 dialect plus two-digit packed decimal division. Numeric input uses two digits. The quotient is stored in the chosen variable; remainder is at $19. Strings and random generation are not fully qualified.'),
+    MODES[3]: (MODES[3], '6502 repair edition. Uppercase ASCII, A-Z identifiers, numeric values modulo 100, two-digit numeric input, strings up to 14 characters, plain answers up to 48 characters. Q:01 through Q:99 returns a value in #Z.'),
+    MODES[4]: (MODES[4], 'Independent source interpreter, not a 6502 emulator. Uppercase ASCII commands, single-letter A-Z labels and variables; 1536-byte text buffer including end marker. Numeric values modulo 100. Q:nn returns in #Z. No historical terminal editor.'),
+    MODES[5]: (MODES[5], 'Case-insensitive command names and labels, named variables and ${NAME} interpolation, integer expressions, string assignment, graphics and sound. Modern step debugger available.'),
 }
 
 def capabilities(mode):

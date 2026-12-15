@@ -1,4 +1,4 @@
-T:Tap a bar to play a note. Try C C G G A A G.
+T:Click a bar to play a note. Try C C G G A A G.
 T:Left to right: C D E F G A B C. Stop to finish.
 G:CLEAR
 G:COLOR,BLACK

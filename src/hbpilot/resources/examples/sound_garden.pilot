@@ -1,4 +1,4 @@
-T:Tap to plant flowers. Press Stop when finished.
+T:Click to plant flowers. Press Stop when finished.
 G:CLEAR
 G:COLOR,BLUE
 G:FILLRECT,0,0,320,200

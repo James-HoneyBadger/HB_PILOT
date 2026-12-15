@@ -1,15 +1,52 @@
 """Mac menu commands and persistent editor preferences."""
 import toga
+from toga.style import Pack
+from toga.style.pack import ROW, COLUMN
+from .runtime import MODES
+from .terminal_input import focus_terminal
 
-THEMES = {
-    "HB Standard": ("#FFFFFF", "#E7F4EF", "#124E46"),
-    "Contemporary Classic": ("#F6F5EF", "#E2EAF3", "#223C56"),
-    "Green Screen": ("#F1FAEF", "#092417", "#99FFAD"),
-    "Amber": ("#FFF6DF", "#261A0A", "#FFD077"),
-    "Sinclair": ("#F4F5FF", "#101045", "#65F9FF"),
-}
+from .themes import THEMES
 
 class MacStudio:
+    MENU_TITLES = ("File", "Edit", "View", "Program", "Themes", "Interpreter", "Window", "Help")
+
+    def install_window_menu(self):
+        self.menu_buttons = {}
+        self.menu_bar = toga.Box(style=Pack(direction=ROW, align_items="center",
+                                             gap=2, margin=(2, 10, 2, 10)))
+        for title in self.MENU_TITLES:
+            button = toga.Button(title, on_press=self.open_window_menu,
+                                 style=Pack(height=26, font_size=14, width=max(42, 9*len(title)+14)))
+            button._impl.native.bordered = False
+            self.menu_buttons[title] = button
+            self.menu_bar.add(button)
+        self.menu_divider = toga.Box(style=Pack(height=1, background_color="#B8BEC4"))
+        self.page_host = toga.Box(style=Pack(direction=COLUMN, flex=1))
+        self.window_shell = toga.Box(children=[self.menu_bar, self.menu_divider, self.page_host],
+                                     style=Pack(direction=COLUMN, flex=1))
+        self.current_page = None
+
+    def show_page(self, page):
+        if self.current_page is page:
+            return
+        if self.current_page is not None:
+            self.page_host.remove(self.current_page)
+        page.style.flex = 1
+        self.page_host.add(page)
+        self.current_page = page
+
+    def window_menu(self, title):
+        item = self._impl.native.mainMenu.itemWithTitle(title)
+        return item.submenu if item else None
+
+    def open_window_menu(self, button):
+        from rubicon.objc.types import NSPoint
+        menu = self.window_menu(button.text)
+        if menu is not None:
+            native = button._impl.native
+            y = native.bounds.size.height if native.isFlipped() else 0
+            menu.popUpMenuPositioningItem(None, atLocation=NSPoint(0, y), inView=native)
+
     def install_menus(self):
         self.prefs = self.paths.config / "appearance.txt"
         try:
@@ -18,6 +55,7 @@ class MacStudio:
         except (ValueError, OSError):
             name, self.font_size = "HB Standard", 16
         self.theme_picker = toga.Selection(items=list(THEMES), width=200)
+        name = {"Slate": "Graphite", "Midnight Blue": "Deep Ocean"}.get(name, name)
         self.theme_picker.value = name if name in THEMES else "HB Standard"
         self.theme_picker.on_change = self.apply_theme
         group = toga.Group
@@ -35,7 +73,10 @@ class MacStudio:
         add(group.FILE, "Open Selected Program", self.from_studio(self.open_program), "o")
         add(group.FILE, "Save Program…", self.from_studio(self.save_program), "s")
         add(group.FILE, "Choose Example…", self.browse_examples)
+        add(group.FILE, "Refresh Saved Programs", lambda c: self.refresh_programs())
         add(group.VIEW, "Return to Studio", self.open_studio, "1")
+        add(group.VIEW, "Focus Source Editor", lambda c: self.focus_editor())
+        add(group.VIEW, "Focus Terminal Input", lambda c: self.focus_terminal())
         add(group.VIEW, "Larger Text", lambda c: self.resize_text(2), "=")
         add(group.VIEW, "Smaller Text", lambda c: self.resize_text(-2), "-")
         add(group.VIEW, "Actual Size", lambda c: self.resize_text(16-self.font_size), "0")
@@ -44,6 +85,10 @@ class MacStudio:
         add(program, "Debug / Step", self.from_studio(self.debug_program), "d", 1)
         add(program, "Continue", self.continue_program, "k", 1)
         add(program, "1981 Editor", self.from_studio(self.run_editor), section=2)
+        add(program, "Send Terminal Input", self.send, section=3)
+        modes = group("Interpreter", order=33)
+        for name in MODES:
+            add(modes, name, self.choose_mode(name))
         for name in THEMES:
             add(themes, name, self.choose_theme(name))
         add(group.HELP, "Language Reference", self.show_reference)
@@ -57,8 +102,13 @@ class MacStudio:
             if name in ("Stop", "Continue", "Debug / Step", "1981 Editor"):
                 command.enabled = {"Stop": self.stop_button, "Continue": self.resume,
                     "Debug / Step": self.debug_button, "1981 Editor": self.editor_button}[name].enabled
-            elif name in ("New Program", "Open Selected Program", "Save Program…",
-                          "Choose Example…", "Language Reference", "1981 Archive", "Run"):
+            elif name == "Send Terminal Input":
+                command.enabled = self.input_waiting
+            elif name in MODES or name == "Refresh Saved Programs":
+                command.enabled = not self.session
+            elif name in ("New Program", "Open Selected Program", "Choose Example…"):
+                command.enabled = True
+            elif name in ("Save Program…", "Language Reference", "1981 Archive", "Run"):
                 command.enabled = not self.session
 
     def from_studio(self, action):
@@ -68,7 +118,7 @@ class MacStudio:
         return invoke
 
     async def new_program(self, command):
-        if not self.session and await self.replace_ok():
+        if await self.prepare_replacement():
             self.open_studio(command)
             self.source.value = self.clean = ""
             self.filename.value = self.output.value = self.watch.value = ""
@@ -76,6 +126,22 @@ class MacStudio:
             self.examples.text = "Choose an example…"
             self.status.text = "Ready"
             self.source.focus()
+
+    def focus_editor(self):
+        self.open_studio(None)
+        self.source.focus()
+
+    def focus_terminal(self):
+        self.open_studio(None)
+        focus_terminal(self)
+
+    def choose_mode(self, name):
+        def select(command):
+            if not self.session:
+                self.open_studio(command)
+                self.mode.value = name
+                self.mode_changed(self.mode)
+        return select
 
     def choose_theme(self, name):
         def select(command):
@@ -87,11 +153,27 @@ class MacStudio:
         self.font_size = min(32, max(12, self.font_size + delta))
         self.apply_theme(True)
 
+    def style_terminal_input(self):
+        _, _, _, _, _, ink, _, _ = THEMES[self.theme_picker.value]
+        waiting = self.input_waiting
+        dark = self.dark_theme
+        self.status.style.color = ("#FFE39A" if dark else "#805400") if waiting else ink
+
     def apply_theme(self, sender, **kwargs):
         name = self.theme_picker.value
-        paper, screen, ink = THEMES[name]
-        dark = name in ("Green Screen", "Amber", "Sinclair")
-        self.studio.style.background_color = screen if dark else paper
+        workspace, bar, divider, paper, screen, ink, terminal_ink, accent = THEMES[name]
+        dark = self.dark_theme = name in ("Graphite", "Deep Ocean")
+        # Match native controls to the workspace, including popups and buttons.
+        from rubicon.objc import ObjCClass
+        appearance = ObjCClass("NSAppearance").appearanceNamed(
+            "NSAppearanceNameDarkAqua" if dark else "NSAppearanceNameAqua")
+        self.main_window._impl.native.appearance = appearance
+        self.studio.style.background_color = workspace
+        if hasattr(self, "window_shell"):
+            self.window_shell.style.background_color = workspace
+            self.menu_bar.style.background_color = bar
+            self.menu_divider.style.background_color = divider
+        self.run_button.style.background_color = accent
         def tint(box):
             for child in box.children:
                 if isinstance(child, toga.Label):
@@ -99,11 +181,20 @@ class MacStudio:
                 elif isinstance(child, toga.Box):
                     tint(child)
         tint(self.studio)
+        for widget in (self.source, self.output, self.watch):
+            widget._impl.native_text.usesAdaptiveColorMappingForDarkAppearance = False
         self.source.style.background_color = paper
-        for widget in (self.output, self.watch, self.answer):
+        self.source.style.color = ink
+        if not self.session:
+            self.color_source(self.source)
+        for widget in (self.output, self.watch):
             widget.style.background_color = screen
-            widget.style.color = ink
-        for widget in (self.source, self.output, self.answer):
+            widget.style.color = terminal_ink
+        from toga_cocoa.colors import native_color
+        self.source._impl.native_text.insertionPointColor = native_color(self.source.style.color)
+        self.output._impl.native_text.insertionPointColor = native_color(self.output.style.color)
+        self.style_terminal_input()
+        for widget in (self.source, self.output):
             widget.style.font_size = self.font_size
         self.watch.style.font_size = self.font_size - 2
         if sender is not None:

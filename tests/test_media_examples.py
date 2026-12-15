@@ -28,11 +28,11 @@ class MediaExamples(unittest.TestCase):
 
     def test_sonar(self):
         output, _, shapes = self.demo("treasure_sonar", [(0,0)]*12)
-        self.assertIn("Out of taps. Here it was!", output)
+        self.assertIn("Out of clicks. Here it was!", output)
         _, left, top, _, _ = shapes[-4]
         x, y = left+12, top+8
         direction = 1 if x < 160 else -1
         output, tones, _ = self.demo("treasure_sonar", [(x+direction*d,y) for d in (130,70,30,0)])
-        self.assertEqual(output[-4:], ["Cold.", "Warm.", "Hot!", "Treasure found in 4 taps!"])
+        self.assertEqual(output[-4:], ["Cold.", "Warm.", "Hot!", "Treasure found in 4 clicks!"])
         self.assertLess(tones[0], tones[1])
         self.assertLess(tones[1], tones[2])
