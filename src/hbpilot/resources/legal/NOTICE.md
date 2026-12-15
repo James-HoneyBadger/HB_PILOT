@@ -4,8 +4,9 @@ HB PILOT Apple Edition is a personal project by James Temple.
 
 ## Software and documentation — MIT
 
-Copyright (c) 1981 James Temple (original FREDDIE PILOT).
-Copyright (c) 2026 James Temple (restoration and Apple edition).
+Copyright (c) 1981-2026 James Temple.
+
+Original FREDDIE PILOT: 1981. Restoration and Apple edition: 2026.
 
 The software, transcribed source code, examples and documentation in this personal repository are distributed under the MIT License in `LICENSE`, except for the historical photographs described below. This grant is made at the copyright owner's direction. The separate Honey Badger Universe LLC upstream repository retains its own licensing; previously granted GPL rights are not revoked. See `UPSTREAM_REVISION` for provenance.
 
