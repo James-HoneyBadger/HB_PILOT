@@ -14,11 +14,5 @@ sources = ["src/hbpilot"]
 requires = ["py65==1.2.0", "std-nslog==1.0.3"]
 
 [tool.briefcase.app.hbpilot.macOS]
+info.LSApplicationCategoryType = "public.app-category.education"
 requires = ["toga-cocoa==0.5.7"]
-
-[tool.briefcase.app.hbpilot.iOS]
-requires = ["toga-iOS==0.5.7"]
-
-[tool.briefcase.app.hbpilot.iOS.info]
-UIFileSharingEnabled = true
-LSSupportsOpeningDocumentsInPlace = true

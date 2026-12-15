@@ -1,6 +1,6 @@
 """Modern PILOT lessons and native text styling for Apple editors."""
 import re
-import sys
+from .runtime import MODES
 
 LESSONS = [
     ("T, S, E   ·   Text", "S stores text. T prints it, expanding variables. E ends the program.",
@@ -26,10 +26,15 @@ RGB = dict(base=(25,53,75), command=(0,93,161), variable=(141,44,115),
            number=(151,66,12), label=(91,58,165), comment=(42,112,81))
 
 
-def spans(text):
+# Historical highlighting is deliberately conservative, not a parser or a
+# claim that every original 6502 command has been qualified.
+HISTORICAL_TOKEN = re.compile(r"(?m)^(?P<label>%[A-Z]:)|(?P<command>\b[TAMYNJUREBZCXQ]:)|(?P<variable>[#$][A-Z])|(?P<number>\b[0-9]+\b)")
+
+def spans(text, mode=MODES[5]):
     # NSTextStorage measures offsets in UTF-16 code units.
     pos = units = 0
-    for match in TOKEN.finditer(text):
+    token = TOKEN if mode == MODES[5] else HISTORICAL_TOKEN
+    for match in token.finditer(text):
         start, end = match.span(match.lastgroup)
         units += len(text[pos:start].encode("utf-16-le")) // 2
         size = len(text[start:end].encode("utf-16-le")) // 2
@@ -37,12 +42,11 @@ def spans(text):
         pos, units = end, units + size
 
 
-def highlight(widget, line=None):
+def highlight(widget, line=None, mode=MODES[5]):
     from rubicon.objc import NSRange, ObjCClass
     impl = widget._impl
-    ios = sys.platform == "ios"
-    view = impl.native if ios else impl.native_text
-    color = ObjCClass("UIColor" if ios else "NSColor")
+    view = impl.native_text
+    color = ObjCClass("NSColor")
     storage = view.textStorage
     text = widget.value
     length = len(text.encode("utf-16-le")) // 2
@@ -60,7 +64,7 @@ def highlight(widget, line=None):
     try:
         storage.addAttribute("NSColor", value=colors["base"], range=full)
         storage.removeAttribute("NSBackgroundColor", range=full)
-        for key, start, size in spans(text):
+        for key, start, size in spans(text, mode):
             storage.addAttribute("NSColor", value=colors[key], range=NSRange(start, size))
         if active:
             yellow = color.colorWithRed(1.0, green=.92, blue=.62, alpha=1.0)

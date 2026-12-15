@@ -1,8 +1,8 @@
-# HB PILOT — Apple Edition
+# HB PILOT for macOS
 
-A personal project by James Temple, continuing his 1981 FREDDIE PILOT editor and interpreter on iPad and Mac.
+A personal project by James Temple, continuing his 1981 FREDDIE PILOT editor and interpreter exclusively on macOS.
 
-This repository is dedicated to the Apple applications. The cross-platform and embedded implementations remain at [HB PILOT upstream](https://github.com/HoneyBadgerUniverseLLC/HB_PILOT). The preserved engines are pinned in `UPSTREAM_REVISION`.
+This repository is dedicated to the macOS app. The cross-platform and embedded implementations remain at [HB PILOT upstream](https://github.com/HoneyBadgerUniverseLLC/HB_PILOT). The preserved engines are pinned in `UPSTREAM_REVISION`.
 
 ## Development preview
 
@@ -28,11 +28,9 @@ python3 -m venv .venv
 PYTHONPATH=src .venv/bin/python -m unittest discover -s tests -v
 .venv/bin/briefcase create macOS
 .venv/bin/briefcase build macOS
-.venv/bin/briefcase create iOS
-.venv/bin/briefcase build iOS
 ```
 
-Version 1.0.0 is in preparation for App Store review. App Store distribution, physical iPad testing, archive visual qualification and full compatibility qualification are outstanding. The personal Apple edition is MIT-licensed, except photographs of original handwritten source listings (CC BY 4.0). Third-party dependencies retain their own licenses. See [NOTICE.md](NOTICE.md). A bundled dependency notice audit remains required before App Store distribution.
+Version 1.0.0 is in preparation for App Store review. Mac App Store distribution, archive visual qualification and full compatibility qualification are outstanding. The personal Apple edition is MIT-licensed, except photographs of original handwritten source listings (CC BY 4.0). Third-party dependencies retain their own licenses. See [NOTICE.md](NOTICE.md). A bundled dependency notice audit remains required before App Store distribution.
 
 ## Explore the language
 

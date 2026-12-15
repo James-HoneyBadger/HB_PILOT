@@ -1,6 +1,7 @@
 import asyncio
 import queue
 from .studio_tools import LESSONS, highlight
+from .dialects import RULES, capabilities, historical_lessons
 import sys
 from pathlib import Path
 from .programs import program_path, save_source
@@ -32,7 +33,7 @@ class PilotApp(toga.App):
             toga.Button("1981 Archive · 29 pages", on_press=self.open_archive),
         ], style=Pack(direction=ROW, align_items="center")))
         root.add(toga.Box(children=[self.mode, self.run_button, self.editor_button, self.stop_button], style=Pack(direction=ROW, gap=16, align_items="center")))
-        documents = Path.home() / "Documents" if sys.platform == "ios" else self.paths.documents
+        documents = self.paths.documents
         self.folder = documents / "HB PILOT"
         self.clean = self.source.value
         self.filename = toga.TextInput(placeholder="Program name", style=Pack(flex=1))
@@ -58,27 +59,38 @@ class PilotApp(toga.App):
         self.panel = toga.Box(children=[self.output], style=Pack(direction=ROW, flex=1, gap=10))
         root.add(self.panel)
         root.add(toga.Box(children=[self.answer, self.send_button], style=Pack(direction=ROW, gap=6)))
-        root.add(toga.Label("James Temple  •  1981–2026"))
+        root.add(toga.Label("James Temple"))
         self.main_window = toga.MainWindow(title="HB PILOT", size=(850, 700))
         self.studio = root
         self.main_window.content = root
         self.main_window.show()
         self.source.on_change = self.color_source
+        self.mode.on_change = self.mode_changed
+        self.mode_changed(self.mode)
+
+    def mode_changed(self, widget, **kwargs):
+        if self.session:
+            return
+        historical_editor, debugger = capabilities(self.mode.value)
+        self.editor_button.enabled = historical_editor
+        self.debug_button.enabled = debugger
         self.color_source(self.source)
 
     def color_source(self, widget, **kwargs):
         if not getattr(self, "_painting", False):
             self._painting = True
             try:
-                highlight(widget)
+                highlight(widget, mode=self.mode.value)
             finally:
                 self._painting = False
 
     def show_reference(self, widget):
-        if not hasattr(self, "guide"):
+        if not hasattr(self, "guide") or getattr(self, "guide_mode", None) != self.mode.value:
+            self.guide_mode = self.mode.value
+            lessons = LESSONS if self.guide_mode == MODES[5] else historical_lessons(self.guide_mode)
             rows = toga.Box(style=Pack(direction=COLUMN, gap=9))
             self.lessons = {}
-            for index, (title, description, sample) in enumerate(LESSONS):
+            for index, (title, description, sample) in enumerate(lessons):
                 button = toga.Button("Load sample", on_press=self.load_lesson, style=Pack(height=40))
                 self.lessons[button] = (index, sample)
                 rows.add(toga.Box(children=[
@@ -87,7 +99,7 @@ class PilotApp(toga.App):
                 rows.add(toga.MultilineTextInput(value=description + "\n\n" + sample, readonly=True,
                     style=Pack(font_family="monospace", font_size=15, height=24*(4+sample.count("\n"))+40)))
             header = toga.Box(children=[
-                toga.Label("Modern HB PILOT", style=Pack(flex=1, font_weight="bold", font_size=21)),
+                toga.Label(RULES[self.guide_mode][0], style=Pack(flex=1, font_weight="bold", font_size=21)),
                 toga.Button("Back", on_press=self.open_studio, style=Pack(height=44))
             ], style=Pack(direction=ROW, align_items="center"))
             self.guide = toga.Box(children=[header, toga.ScrollContainer(content=rows, horizontal=False,
@@ -102,7 +114,8 @@ class PilotApp(toga.App):
         self.source.value = self.clean = sample
         self.filename.value = f"lesson_{index+1}"
         self.saved.value = "My Programs"
-        self.mode.value = MODES[5]
+        self.mode.value = self.guide_mode
+        self.mode_changed(self.mode)
         self.examples.text = "Choose an example…"
         self.status.text = "Run or Debug"
 
@@ -165,21 +178,29 @@ class PilotApp(toga.App):
         self.main_window.content = self.browser
 
     async def load_example(self, widget):
+        if self.session:
+            return
         name = widget.text
         if not await self.replace_ok():
             return
         self.source.value = example_source(name)
         self.clean = self.source.value
         self.mode.value = example_mode(name)
+        self.mode_changed(self.mode)
         self.filename.value = name
         self.saved.value = "My Programs"
         self.examples.text = "Examples" if self.main_window.size.width < 640 else "Examples · " + name
         self.status.text = "Loaded " + name
         self.open_studio(widget)
+        if sys.platform == "darwin":
+            await self.run_program(widget)
+
+    def refresh_programs(self):
+        self.saved.items = self.program_names()
 
     async def open_program(self, widget):
         if self.saved.value == "My Programs":
-            self.saved.items = self.program_names()
+            self.refresh_programs()
             self.status.text = "Select a saved program"
             return
         try:
@@ -205,7 +226,7 @@ class PilotApp(toga.App):
                 return
             save_source(path, self.source.value)
             self.clean = self.source.value
-            self.saved.items = self.program_names()
+            self.refresh_programs()
             self.saved.value = self.filename.value = path.stem
             self.status.text = "Saved"
         except (OSError, ValueError) as error:
@@ -309,7 +330,7 @@ class PilotApp(toga.App):
                         self.watch.value = "Match: " + str(matched) + "    " + "    ".join(
                             f"{key} = {val}" for key, val in sorted(values.items()))
                         self.status.text = f"Paused · line {line}"
-                        highlight(self.source, line)
+                        highlight(self.source, line, mode=self.mode.value)
                         self.debug_button.enabled = self.resume.enabled = True
                         break
                     elif kind == "tone":
@@ -346,7 +367,8 @@ class PilotApp(toga.App):
             self.session = None
             self.open_button.enabled = self.examples.enabled = True
             self.send_button.enabled = False
-            self.run_button.enabled = self.editor_button.enabled = True
+            self.run_button.enabled = True
+            self.mode_changed(self.mode)
 
 def main():
     return PilotApp("HB PILOT", "com.jamestemple.hbpilot")
