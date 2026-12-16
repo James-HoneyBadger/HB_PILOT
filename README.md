@@ -67,3 +67,5 @@ Stop interrupts a pending tap or tone. A run accepts up to 2,000 graphics and so
 Use **File** to start a program, open the selected saved program, save by name or browse examples. **Program** includes Run (⌘R), Stop (⌘.), Debug / Step (⌘D), Continue (⌘K) and the historical editor. Available commands depend on the current dialect and execution state.
 
 Choose **Themes** or the selector at the bottom of the studio for HB Standard, Contemporary Classic, Green Screen, Amber or Sinclair. **View** adjusts text size. Both preferences are saved locally. Use **Help** for the language reference and archive, then **View → Return to Studio** (⌘1).
+
+[App support](https://honeybadgeruniverse.com/apps/hb-pilot/support.html) · [Privacy policy](https://honeybadgeruniverse.com/apps/hb-pilot/privacy.html)
