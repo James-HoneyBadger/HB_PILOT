@@ -11,3 +11,5 @@ The interpreter does not offer network, shell or native executable download comm
 You can remove saved programs using the operating system's available file management tools. Uninstalling the app may remove its local storage.
 
 For questions, contact James Temple through the [project support page](https://github.com/James-HoneyBadger/HB_PILOT/issues). Do not include private information in public issues.
+
+Official copies: [Privacy policy](https://honeybadgeruniverse.com/apps/hb-pilot/privacy.html) · [Support](https://honeybadgeruniverse.com/apps/hb-pilot/support.html).
