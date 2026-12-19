@@ -57,11 +57,15 @@ class PilotApp(Studio, toga.App):
             self.submit = toga.Button("Send", enabled=False, on_press=self.send)
             root.add(row(self.mode, self.run_button, self.stop_button, self.debug_button, self.resume))
             root.add(row(self.editor_button, self.reference, archive, self.submit))
+            root.add(row(self.examples, self.saved, self.open_button, self.filename,
+                         toga.Button("Save As…", on_press=self.save_program)))
         else:
-            root.add(row(self.mode, self.run_button, self.stop_button, self.debug_button,
-                         self.resume, self.editor_button, self.reference, archive))
-        root.add(row(self.examples, self.saved, self.open_button, self.filename,
-                     toga.Button("Save As…", on_press=self.save_program)))
+            self.document_save_button = toga.Button("Save", on_press=self.save_document)
+            root.add(row(toga.Button("Open…", on_press=self.open_document),
+                         self.document_save_button,
+                         self.mode, self.run_button, self.stop_button, self.debug_button,
+                         self.resume))
+            root.add(row(self.examples, self.editor_button, self.reference, archive))
         self.watch = toga.MultilineTextInput(readonly=True, style=Pack(height=54, font_family="monospace", font_size=14))
         self.editor_area = toga.Box(children=[self.source], style=Pack(direction=COLUMN, flex=1))
         self.canvas = toga.Canvas(on_press=self.canvas_click, style=Pack(width=320, height=200, background_color="white"))
@@ -97,27 +101,25 @@ class PilotApp(Studio, toga.App):
         self.apply_theme(None)
         if not PAD:
             self.main_window._impl.native.setFrameAutosaveName("HB-PILOT-2-Studio")
+            for widget, label in ((self.source, "PILOT source editor"),
+                                  (self.output, "PILOT terminal"),
+                                  (self.watch, "Debugger variables")):
+                widget._impl.native_text.setAccessibilityLabel(label)
+            self.mode._impl.native.setAccessibilityLabel("Interpreter mode")
+            self.theme_picker._impl.native.setAccessibilityLabel("Studio theme")
+            self.canvas._impl.native.setAccessibilityLabel("PILOT graphics canvas")
         self.main_window.show()
         self.restore_layout()
-        self.source.on_change = self.color_source
+        self.source.on_change = self.color_source if PAD else self.document_changed
+        if not PAD:
+            self.update_document_title()
         self.mode.on_change = self.mode_changed
         self.mode_changed(self.mode)
 
     def on_running(self):
-        if PAD:
-            return
-        # Inspect the actual Cocoa menu after Toga has created it.
-        menu = self._impl.native.mainMenu
-        titles = []
-        for i in range(int(menu.numberOfItems)):
-            item = menu.itemAtIndex(i)
-            titles.append(str(item.title))
-            submenu = item.submenu
-            if submenu:
-                titles.extend("  " + str(submenu.itemAtIndex(j).title)
-                              for j in range(int(submenu.numberOfItems)))
-        self.paths.config.mkdir(parents=True, exist_ok=True)
-        (self.paths.config / "native-menu-check.txt").write_text("\n".join(titles))
+        if not PAD:
+            # The initial Cocoa layout completes asynchronously.
+            asyncio.get_running_loop().call_later(.15, self.restore_pane_position)
 
     def mode_changed(self, widget, **kwargs):
         if self.session:
@@ -166,7 +168,7 @@ class PilotApp(Studio, toga.App):
         self.show_page(self.guide)
 
     async def load_lesson(self, widget):
-        if not await self.replace_ok():
+        if not await self.prepare_replacement():
             return
         index, sample = self.lessons[widget]
         self.open_studio(widget)
@@ -177,6 +179,8 @@ class PilotApp(Studio, toga.App):
         self.mode_changed(self.mode)
         self.examples.text = "Choose an example…"
         self.status.text = "Run or Debug"
+        if not PAD:
+            self.reset_document()
 
     async def debug_program(self, widget):
         if self.session:
@@ -270,10 +274,16 @@ class PilotApp(Studio, toga.App):
         self.examples.text = "Examples" if self.main_window.size.width < 640 else "Examples · " + name
         self.output.value = ""
         self.status.text = "Loaded " + name + " — Run or Debug"
+        if not PAD:
+            self.reset_document()
         self.open_studio(widget)
 
     def refresh_programs(self):
         self.saved.items = self.program_names()
+        if PAD:
+            # The UIKit picker caches its row count; after replacing the
+            # ListSource, reload it before selecting the newly saved file.
+            self.saved._impl.native_picker.reloadAllComponents()
 
     async def open_program(self, widget):
         if self.saved.value == "My Programs":
@@ -395,6 +405,8 @@ class PilotApp(Studio, toga.App):
             self.editor_area.add(self.watch)
         # Open and Examples stay available as escape routes from execution.
         self.run_button.enabled = self.editor_button.enabled = False
+        if not PAD:
+            self.document_save_button.enabled = False
         self.stop_button.enabled = True
         self.sync_commands()
         self.status.text = "Running"
@@ -478,6 +490,8 @@ class PilotApp(Studio, toga.App):
             self.open_button.enabled = self.examples.enabled = True
             self.set_input_waiting(False)
             self.run_button.enabled = True
+            if not PAD:
+                self.document_save_button.enabled = True
             self.mode_changed(self.mode)
 
 def main():

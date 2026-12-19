@@ -1,5 +1,8 @@
 """Mac menu commands and persistent editor preferences."""
+from pathlib import Path
 import toga
+import shutil
+from rubicon.objc import ObjCClass
 from toga.style import Pack
 from toga.style.pack import ROW, COLUMN
 from .runtime import MODES
@@ -8,28 +11,64 @@ from .terminal_input import focus_terminal
 from .themes import THEMES
 
 class MacStudio:
-    MENU_TITLES = ("File", "Edit", "View", "Program", "Themes", "Interpreter", "Window", "Help")
-
     def restore_layout(self):
         self.layout_file = self.paths.config / "studio-layout-v2"
+        self.pane_ratios = {"columns": .5, "stacked": .5}
+        stacked = self.main_window.size.width < 1000
         try:
-            stacked = self.layout_file.read_text().strip() == "stacked"
-        except OSError:
-            stacked = self.main_window.size.width < 1000
+            lines = self.layout_file.read_text().splitlines()
+            stacked = lines[0] == "stacked"
+            for line in lines[1:]:
+                key, value = line.split("=", 1)
+                if key in self.pane_ratios:
+                    ratio = float(value)
+                    if .05 <= ratio <= .95:
+                        self.pane_ratios[key] = ratio
+        except (OSError, ValueError, IndexError):
+            pass
+        self.layout_stacked = None
         self.set_layout(stacked, remember=False)
+
+    def restore_pane_position(self):
+        # Toga applies its initial equal split after the native window has
+        # been laid out. Restore the saved fraction after that pending pass.
+        self.split._impl._split_proportion = None
+        self.set_pane_ratio(self.pane_ratios["stacked" if self.layout_stacked else "columns"])
+
+    def capture_pane_ratio(self):
+        if getattr(self, "layout_stacked", None) is None:
+            return
+        native = self.split._impl.native
+        size = native.bounds.size
+        first = native.subviews.objectAtIndex(0).frame.size
+        length = (size.height if self.layout_stacked else size.width) - native.dividerThickness
+        if length > 0:
+            ratio = (first.height if self.layout_stacked else first.width) / length
+            if .05 <= ratio <= .95:
+                self.pane_ratios["stacked" if self.layout_stacked else "columns"] = ratio
+
+    def remember_layout(self):
+        if not hasattr(self, "layout_file"):
+            return
+        self.capture_pane_ratio()
+        try:
+            self.layout_file.parent.mkdir(parents=True, exist_ok=True)
+            self.layout_file.write_text(
+                ("stacked" if self.layout_stacked else "columns") + "\n" +
+                "\n".join(f"{key}={value:.6f}" for key, value in self.pane_ratios.items()) + "\n")
+        except OSError:
+            self.status.text = "Layout preference could not be saved"
 
     def set_layout(self, stacked, remember=True):
         self.open_studio(None)
-        split = toga.SplitContainer
-        self.split.direction = split.HORIZONTAL if stacked else split.VERTICAL
-        self.split._impl.native.autosaveName = "HBPilot2Stack" if stacked else "HBPilot2Columns"
-        self.balance(None)
+        if self.layout_stacked != stacked:
+            self.capture_pane_ratio()
+            self.layout_stacked = stacked
+            split = toga.SplitContainer
+            self.split.direction = split.HORIZONTAL if stacked else split.VERTICAL
+            self.set_pane_ratio(self.pane_ratios["stacked" if stacked else "columns"])
         if remember:
-            try:
-                self.layout_file.parent.mkdir(parents=True, exist_ok=True)
-                self.layout_file.write_text("stacked" if stacked else "columns")
-            except OSError:
-                self.status.text = "Layout preference could not be saved"
+            self.remember_layout()
 
     def side_by_side(self, command):
         self.set_layout(False)
@@ -37,28 +76,24 @@ class MacStudio:
     def stacked(self, command):
         self.set_layout(True)
 
-    def balance(self, command):
+    def set_pane_ratio(self, ratio):
         native = self.split._impl.native
         size = native.bounds.size
         length = size.width if native.isVertical() else size.height
         if length:
-            native.setPosition((length - native.dividerThickness) / 2, ofDividerAtIndex=0)
+            native.setPosition((length - native.dividerThickness) * ratio, ofDividerAtIndex=0)
+
+    def balance(self, command):
+        self.set_pane_ratio(.5)
+        self.remember_layout()
 
     def install_window_menu(self):
-        self.menu_buttons = {}
-        self.menu_bar = toga.Box(style=Pack(direction=ROW, align_items="center",
-                                             gap=2, margin=(2, 10, 2, 10)))
-        for title in self.MENU_TITLES:
-            button = toga.Button(title, on_press=self.open_window_menu,
-                                 style=Pack(height=26, font_size=14, width=max(42, 9*len(title)+14)))
-            button._impl.native.bordered = False
-            self.menu_buttons[title] = button
-            self.menu_bar.add(button)
-        self.menu_divider = toga.Box(style=Pack(height=1, background_color="#B8BEC4"))
+        # The system menu bar is the primary Mac menu, not an imitation in the window.
         self.page_host = toga.Box(style=Pack(direction=COLUMN, flex=1))
-        self.window_shell = toga.Box(children=[self.menu_bar, self.menu_divider, self.page_host],
+        self.window_shell = toga.Box(children=[self.page_host],
                                      style=Pack(direction=COLUMN, flex=1))
         self.current_page = None
+        self.document_path = None
 
     def show_page(self, page):
         if self.current_page is page:
@@ -69,17 +104,94 @@ class MacStudio:
         self.page_host.add(page)
         self.current_page = page
 
-    def window_menu(self, title):
-        item = self._impl.native.mainMenu.itemWithTitle(title)
-        return item.submenu if item else None
+    def document_changed(self, widget=None, **kwargs):
+        self.color_source(self.source)
+        self.update_document_title()
 
-    def open_window_menu(self, button):
-        from rubicon.objc.types import NSPoint
-        menu = self.window_menu(button.text)
-        if menu is not None:
-            native = button._impl.native
-            y = native.bounds.size.height if native.isFlipped() else 0
-            menu.popUpMenuPositioningItem(None, atLocation=NSPoint(0, y), inView=native)
+    def update_document_title(self):
+        name = self.document_path.name if self.document_path else "Untitled"
+        self.main_window.title = f"{name} — HB PILOT 2"
+        self.main_window._impl.native.documentEdited = self.source.value != self.clean
+
+    def reset_document(self):
+        self.document_path = None
+        self.update_document_title()
+
+    async def on_exit(self):
+        if not await self.replace_ok():
+            return False
+        self.remember_layout()
+        if self.session:
+            self.session.cancelled.set()
+        return True
+
+    async def open_document(self, command):
+        self.open_studio(command)
+        initial = self.document_path.parent if self.document_path else self.folder
+        try:
+            path = await self.main_window.dialog(toga.OpenFileDialog(
+                "Open PILOT Program", initial_directory=initial if initial.is_dir() else None,
+                file_types=["pilot"]))
+            if path is None:
+                return
+            path = Path(path)
+            source = path.read_text(encoding="utf-8-sig")
+            if not await self.prepare_replacement():
+                return
+            self.document_path = path
+            self.source.value = self.clean = source
+            self.filename.value = path.stem
+            self.examples.text = "Choose an example…"
+            self.output.value = self.watch.value = ""
+            self.status.text = "Opened " + path.name
+            self.update_document_title()
+            self.source.focus()
+        except (OSError, ValueError) as error:
+            await self.main_window.dialog(toga.ErrorDialog("Cannot open program", str(error)))
+
+    async def save_document(self, command):
+        if self.document_path is None:
+            await self.save_document_as(command)
+        else:
+            await self.write_document(self.document_path)
+
+    async def save_document_as(self, command):
+        self.open_studio(command)
+        hint = self.document_path or self.folder / (self.filename.value or "Untitled")
+        if hint.suffix.lower() != ".pilot":
+            hint = hint.with_suffix(".pilot")
+        if not hint.parent.is_dir():
+            hint = Path(hint.name)
+        dialog = toga.SaveFileDialog(
+            "Save PILOT Program As", suggested_filename=hint, file_types=["pilot"])
+        # Toga 0.5.7's Cocoa save panel ignores file_types, unlike its open
+        # panel. Constrain the actual NSSavePanel so the sandbox grants the
+        # same .pilot pathname that the app will write and reopen.
+        dialog._impl.native.allowedFileTypes = ["pilot"]
+        dialog._impl.native.allowsOtherFileTypes = False
+        path = await self.main_window.dialog(dialog)
+        if path is not None:
+            await self.write_document(Path(path))
+
+    async def write_document(self, path):
+        try:
+            if path.is_symlink():
+                raise ValueError("Choose a regular file.")
+            source = self.source.value
+            # Foundation performs an atomic write using the selected file's
+            # sandbox grant. A manually-created sibling tempfile is not granted.
+            if shutil.disk_usage(path.parent).free < len(source.encode("utf-8")) + 65536:
+                raise OSError("Not enough free space to save this program.")
+            text = ObjCClass("NSString").stringWithString(source)
+            if not text.writeToFile(str(path), atomically=True, encoding=4, error=None):
+                raise OSError("The selected location could not be written safely.")
+            self.document_path = path
+            self.clean = source
+            self.filename.value = path.stem
+            self.status.text = "Saved " + path.name
+            self.update_document_title()
+        except (OSError, ValueError) as error:
+            await self.main_window.dialog(toga.ErrorDialog("Cannot save program", str(error)))
 
     def install_menus(self):
         self.prefs = self.paths.config / "appearance.txt"
@@ -104,10 +216,10 @@ class MacStudio:
             self.commands.add(cmd)
 
         add(group.FILE, "New Program", self.new_program, "n")
-        add(group.FILE, "Open Selected Program", self.from_studio(self.open_program), "o")
-        add(group.FILE, "Save Program…", self.from_studio(self.save_program), "s")
+        add(group.FILE, "Open…", self.open_document, "o")
+        add(group.FILE, "Save", self.save_document, "s")
+        add(group.FILE, "Save As…", self.save_document_as, toga.Key.SHIFT + "s")
         add(group.FILE, "Choose Example…", self.browse_examples)
-        add(group.FILE, "Refresh Saved Programs", lambda c: self.refresh_programs())
         add(group.VIEW, "Return to Studio", self.open_studio, "1")
         add(group.VIEW, "Side by Side", self.side_by_side, "2")
         add(group.VIEW, "Stacked", self.stacked, "3")
@@ -130,7 +242,6 @@ class MacStudio:
             add(themes, name, self.choose_theme(name))
         add(group.HELP, "Language Reference", self.show_reference)
         add(group.HELP, "1981 Archive", self.open_archive)
-        self.sync_commands()
 
     def sync_commands(self):
         if not hasattr(self, "actions"):
@@ -141,11 +252,11 @@ class MacStudio:
                     "Debug / Step": self.debug_button, "1981 Editor": self.editor_button}[name].enabled
             elif name == "Send Terminal Input":
                 command.enabled = self.input_waiting
-            elif name in MODES or name == "Refresh Saved Programs":
+            elif name in MODES:
                 command.enabled = not self.session
-            elif name in ("New Program", "Open Selected Program", "Choose Example…"):
+            elif name in ("New Program", "Open…", "Choose Example…"):
                 command.enabled = True
-            elif name in ("Save Program…", "Language Reference", "1981 Archive", "Run"):
+            elif name in ("Save", "Save As…", "Language Reference", "1981 Archive", "Run"):
                 command.enabled = not self.session
 
     def from_studio(self, action):
@@ -162,6 +273,7 @@ class MacStudio:
             self.saved.value = "My Programs"
             self.examples.text = "Choose an example…"
             self.status.text = "Ready"
+            self.reset_document()
             self.source.focus()
 
     def focus_editor(self):
@@ -208,8 +320,6 @@ class MacStudio:
         self.studio.style.background_color = workspace
         if hasattr(self, "window_shell"):
             self.window_shell.style.background_color = workspace
-            self.menu_bar.style.background_color = bar
-            self.menu_divider.style.background_color = divider
         self.run_button.style.background_color = accent
         def tint(box):
             for child in box.children:

@@ -18,9 +18,9 @@ On December 15, 2026, the iPad Pro 13-inch and visionOS 27.2 simulators both ran
 
 Working name for a possible version 3 with native spatial windows. Version 2 uses the iPad app in compatibility mode.
 
-## Version 2 desktop preview
+## Version 2 desktop studio
 
-Drag the divider between Program and Terminal. The View menu offers Side by Side (Command-2), Stacked (Command-3) and Balance Panes (Command-4). The window remembers its frame and the app saves the preferred orientation. Command-1 returns to the studio.
+Drag the divider between Program and Terminal. The View menu offers Side by Side (Command-2), Stacked (Command-3) and Balance Panes (Command-4). The window remembers its frame; quitting normally saves the orientation and adjusted proportions for both layouts. Command-1 returns to the studio.
 
 Choose the pilot_2027 example and click Run or Debug. PILOT II is an unofficial HB dialect. It extends HB PILOT with integer comparisons in IF and WHILE, an optional ELSE branch, and BREAK and CONTINUE for the innermost loop. Close blocks with ENDIF and ENDWHILE. Each command needs a colon. Conditions update the match flag like X. Blocks can nest up to 64 levels. The interpreter retains the program step limit and source line numbers.
 
@@ -63,7 +63,7 @@ PYTHONPATH=src .venv/bin/python -m unittest discover -s tests -v
 .venv/bin/briefcase build macOS
 ```
 
-Version 1.0.0 is in preparation for App Store review. Mac App Store distribution, archive visual qualification and full compatibility qualification are outstanding. The personal Apple edition is MIT-licensed, except photographs of original handwritten source listings (CC BY 4.0). Third-party dependencies retain their own licenses. See [NOTICE.md](NOTICE.md). A bundled dependency notice audit remains required before App Store distribution.
+Version 2.0.0 is a development candidate for owner review, not an App Store release. Earlier simulator screenshots are illustrative; the final candidate requires fresh device and distribution qualification. The personal Apple edition is MIT-licensed, except photographs of original handwritten source listings (CC BY 4.0). Third-party dependencies retain their own licenses. See [NOTICE.md](NOTICE.md). A bundled dependency notice audit remains required before App Store distribution.
 
 ## Explore the language
 
@@ -101,6 +101,8 @@ Stop interrupts a pending click or tone. A run accepts up to 2,000 graphics and 
 
 ## Mac menus and appearance
 
-Use **File** to start a program, open the selected saved program, save by name or browse examples. **Program** includes Run (⌘R), Stop (⌘.), Debug / Step (⌘D), Continue (⌘K) and the historical editor. Available commands depend on the current dialect and execution state.
+On Mac, use the system menu bar: **File → New Program** (⌘N), **Open…** (⌘O), **Save** (⌘S), and **Save As…** (⇧⌘S). Native file dialogs let you choose a location for plain UTF-8 .pilot files. The window title identifies the current file and the native edited indicator tracks unsaved changes. Opening, replacing or quitting with unsaved edits asks before discarding them. Examples and lessons open as untitled documents. The iPad workspace continues to use its existing program selector. **Program** includes Run (⌘R), Stop (⌘.), Debug / Step (⌘D), Continue (⌘K) and the historical editor. Available commands depend on the current dialect and execution state.
 
 Choose **Themes** or the selector at the bottom of the studio for HB Standard (cool white and teal), Contemporary Classic (warm ivory and parchment), Graphite (neutral charcoal with an amber terminal), or Deep Ocean (midnight navy with a cyan terminal). **View** adjusts text size. Both preferences are saved locally. Use **Help** for the language reference and archive, then **View → Return to Studio** (⌘1).
+
+[App support](https://honeybadgeruniverse.com/apps/hb-pilot/support.html) · [Privacy policy](https://honeybadgeruniverse.com/apps/hb-pilot/privacy.html)
