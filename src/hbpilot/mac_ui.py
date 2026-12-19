@@ -111,7 +111,16 @@ class MacStudio:
     def update_document_title(self):
         name = self.document_path.name if self.document_path else "Untitled"
         self.main_window.title = f"{name} — HB PILOT 2"
-        self.main_window._impl.native.documentEdited = self.source.value != self.clean
+        native = self.main_window._impl.native
+        # Let Cocoa expose the document's file location in the title bar.
+        # Avoid replacing the represented URL on each editor keystroke.
+        if getattr(self, "_represented_document", None) != self.document_path:
+            native.representedURL = (
+                ObjCClass("NSURL").fileURLWithPath(str(self.document_path))
+                if self.document_path is not None else None
+            )
+            self._represented_document = self.document_path
+        native.documentEdited = self.source.value != self.clean
 
     def reset_document(self):
         self.document_path = None
@@ -224,8 +233,8 @@ class MacStudio:
         add(group.VIEW, "Side by Side", self.side_by_side, "2")
         add(group.VIEW, "Stacked", self.stacked, "3")
         add(group.VIEW, "Balance Panes", self.balance, "4")
-        add(group.VIEW, "Focus Source Editor", lambda c: self.focus_editor())
-        add(group.VIEW, "Focus Terminal Input", lambda c: self.focus_terminal())
+        add(group.VIEW, "Focus Source Editor", lambda c: self.focus_editor(), toga.Key.SHIFT + "e")
+        add(group.VIEW, "Focus Terminal Input", lambda c: self.focus_terminal(), toga.Key.SHIFT + "t")
         add(group.VIEW, "Larger Text", lambda c: self.resize_text(2), "=")
         add(group.VIEW, "Smaller Text", lambda c: self.resize_text(-2), "-")
         add(group.VIEW, "Actual Size", lambda c: self.resize_text(16-self.font_size), "0")

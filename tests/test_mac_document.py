@@ -43,6 +43,26 @@ class MacDocumentTests(unittest.IsolatedAsyncioTestCase):
         await a.save_document(None)
         self.assertEqual(path.read_text(), "T:CHANGED")
 
+    async def test_native_represented_document_tracks_save_open_and_new(self):
+        a = self.studio
+        native = a.main_window._impl.native
+        first = self.folder / "first #.pilot"
+        second = self.folder / "second.pilot"
+        await a.write_document(first)
+        self.assertEqual(str(native.representedURL.path), str(first))
+        original_url = native.representedURL
+        a.source.value = "T:EDIT"
+        a.update_document_title()
+        self.assertIs(native.representedURL, original_url)
+        self.assertTrue(native.documentEdited)
+        await a.write_document(second)
+        self.assertEqual(str(native.representedURL.path), str(second))
+        a.main_window.dialog.return_value = first
+        await a.open_document(None)
+        self.assertEqual(str(native.representedURL.path), str(first))
+        a.reset_document()
+        self.assertIsNone(native.representedURL)
+
     async def test_open_replacement_cancel(self):
         a = self.studio
         path = self.folder / "hello.pilot"
