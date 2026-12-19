@@ -1,0 +1,87 @@
+{
+  "BLAKE2-PublicDomain.txt": {
+    "platform": "both",
+    "sha256": "a27d7169aa4b7db350c5e46da87184c4b7a8ac8e4d86dce38845fdffd789d7b5",
+    "source": "https://github.com/python/cpython/blob/v3.13.17/Modules/_blake2/impl/blake2.h (license header)"
+  },
+  "BZip2-1.0.8-LICENSE.txt": {
+    "platform": "iPadOS",
+    "sha256": "c6dbbf828498be844a89eaa3b84adbab3199e342eb5cb2ed2f0d4ba7ec0f38a3",
+    "source": "https://sourceware.org/pub/bzip2/bzip2-1.0.8.tar.gz (LICENSE)"
+  },
+  "CC0-1.0.txt": {
+    "platform": "both",
+    "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+    "source": "https://creativecommons.org/publicdomain/zero/1.0/legalcode.txt"
+  },
+  "CPython-3.13-HACL-LICENSE.txt": {
+    "platform": "both",
+    "sha256": "998ce04fb8ad9dedb0bc1b44938f8c3dcf1089780fa105ce1c8c30fb5554d78c",
+    "source": "https://github.com/python/cpython/blob/v3.13.17/Modules/_hacl/Hacl_Hash_SHA2.c ; https://github.com/python/cpython/blob/v3.13.18/Modules/_hacl/Hacl_Hash_SHA2.c (license header)"
+  },
+  "CPython-3.13.17-Expat-COPYING.txt": {
+    "platform": "macOS",
+    "sha256": "31b15de82aa19a845156169a17a5488bf597e561b2c318d159ed583139b25e87",
+    "source": "https://github.com/python/cpython/blob/v3.13.17/Modules/expat/COPYING"
+  },
+  "CPython-3.13.18-Expat-COPYING.txt": {
+    "platform": "iPadOS",
+    "sha256": "31b15de82aa19a845156169a17a5488bf597e561b2c318d159ed583139b25e87",
+    "source": "https://github.com/python/cpython/blob/v3.13.18/Modules/expat/COPYING"
+  },
+  "NCurses-6.5-COPYING.txt": {
+    "platform": "macOS",
+    "sha256": "b2feb54f39529abe226f709a292584fde48a2e5721559fee417d2cdd51cb7cc1",
+    "source": "https://ftp.gnu.org/gnu/ncurses/ncurses-6.5.tar.gz (COPYING)"
+  },
+  "OpenSSL-3.5.10-LICENSE.txt": {
+    "platform": "iPadOS",
+    "sha256": "7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a",
+    "source": "https://github.com/openssl/openssl/blob/openssl-3.5.10/LICENSE.txt"
+  },
+  "OpenSSL-3.5.9-LICENSE.txt": {
+    "platform": "macOS",
+    "sha256": "7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a",
+    "source": "https://github.com/openssl/openssl/blob/openssl-3.5.9/LICENSE.txt"
+  },
+  "OpenSSL-COPYRIGHT.txt": {
+    "platform": "both",
+    "sha256": "5a37fe3d10db48104898acd52f13c99ab1c01cd0db6e10e7ad7a47bd9b68b640",
+    "source": "https://github.com/openssl/openssl/blob/openssl-3.5.9/README.md ; https://github.com/openssl/openssl/blob/openssl-3.5.10/README.md"
+  },
+  "SQLite-3.50.4-PublicDomain.txt": {
+    "platform": "macOS",
+    "sha256": "d18a5a730e4776a0487cdec51ab38139573711c6387d96745898be4c779bb16e",
+    "source": "https://www.sqlite.org/2025/sqlite-autoconf-3500400.tar.gz (sqlite3.h, first 10 lines)"
+  },
+  "XZ-5.2.3-COPYING.txt": {
+    "platform": "macOS",
+    "sha256": "c4f8e14fafe458d84808a4cd8b69f94673ebe2bf8fc992291629a69ac12218f8",
+    "source": "https://github.com/tukaani-project/xz/blob/v5.2.3/COPYING"
+  },
+  "XZ-5.6.4-COPYING.0BSD.txt": {
+    "platform": "iPadOS",
+    "sha256": "0b01625d853911cd0e2e088dcfb743261034a091bb379246cb25a14cc4c74bf1",
+    "source": "https://github.com/tukaani-project/xz/blob/v5.6.4/COPYING.0BSD"
+  },
+  "XZ-5.6.4-COPYING.txt": {
+    "platform": "iPadOS",
+    "sha256": "ee3b35b82f7bb0ba5fd9f13ca34ebbe757a59c05bfde5ab9d50ff4188ed33396",
+    "source": "https://github.com/tukaani-project/xz/blob/v5.6.4/COPYING"
+  },
+  "libffi-3.4.7-LICENSE.txt": {
+    "platform": "iPadOS",
+    "sha256": "67894089811f93fca47a76f85e017da6f8582d4ba0905963c6e0f1ad6df7a195",
+    "source": "https://github.com/libffi/libffi/blob/v3.4.7/LICENSE"
+  },
+  "mpdecimal-4.0.0-COPYRIGHT.txt": {
+    "platform": "iPadOS",
+    "sha256": "2713324211652ce4a60e6e21e54f9dc3004299e591b0933a352f1a89c5fb53c2",
+    "source": "https://www.bytereef.org/software/mpdecimal/releases/mpdecimal-4.0.0.tar.gz (COPYRIGHT.txt)"
+  },
+  "mpdecimal-4.0.1-COPYRIGHT.txt": {
+    "platform": "macOS",
+    "sha256": "dba079e24a0286052f9f36a5e0b4f6cc95bc83ada657eb26bef8c0b6473f6512",
+    "source": "https://www.bytereef.org/software/mpdecimal/releases/mpdecimal-4.0.1.tar.gz (COPYRIGHT.txt)"
+  }
+}
