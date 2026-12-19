@@ -107,6 +107,8 @@ class PilotApp(Studio, toga.App):
                 widget._impl.native_text.setAccessibilityLabel(label)
             self.mode._impl.native.setAccessibilityLabel("Interpreter mode")
             self.theme_picker._impl.native.setAccessibilityLabel("Studio theme")
+            self.canvas._impl.native.setAccessibilityElement(True)
+            self.canvas._impl.native.setAccessibilityRole("AXImage")
             self.canvas._impl.native.setAccessibilityLabel("PILOT graphics canvas")
         self.main_window.show()
         self.restore_layout()

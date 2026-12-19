@@ -23,3 +23,38 @@ if "PrivacyInfo.xcprivacy in Resources" not in text:
             raise SystemExit(f"Unexpected Briefcase project structure: {old}")
         text = text.replace(old, new)
     pbx.write_text(text)
+
+# The bundled Python XCFramework has no runtime or OpenSSL extension
+# manifests in the support package used by this release. Install the
+# app-specific runtime declaration and the exact upstream OpenSSL manifest
+# before Xcode embeds/signs the framework and converts the .so modules.
+support = project.parent / "Support" / "Python.xcframework"
+runtime_manifest = manifest.with_name("PythonRuntime.xcprivacy")
+openssl_manifest = manifest.with_name("OpenSSL-3.5.10.xcprivacy")
+
+def install_manifest(source, destination):
+    if destination.exists():
+        if destination.read_bytes() != source.read_bytes():
+            raise SystemExit(f"Unexpected existing privacy manifest: {destination}")
+        return
+    shutil.copyfile(source, destination)
+
+frameworks = sorted(support.glob("ios-*/Python.framework"))
+if len(frameworks) != 2:
+    raise SystemExit(f"Unexpected Python framework slices: {frameworks}")
+for framework in frameworks:
+    install_manifest(runtime_manifest, framework / "PrivacyInfo.xcprivacy")
+    extensions = sorted(framework.parent.glob("lib-*/python3.13/lib-dynload"))
+    if not extensions:
+        raise SystemExit(f"Missing Python extension paths under {framework.parent}")
+    for folder in extensions:
+        for name in ("_ssl", "_hashlib"):
+            binaries = list(folder.glob(name + ".*.so"))
+            if len(binaries) != 1:
+                raise SystemExit(f"Unexpected {name} binary: {binaries}")
+            # The _ssl and _hashlib extensions are supplied by the same
+            # XCFramework slice; _hashlib omits the OpenSSL version string
+            # after linking. Use _ssl as the slice's version sentinel.
+            if name == "_ssl" and b"OpenSSL 3.5.10 1 Dec 2026" not in binaries[0].read_bytes():
+                raise SystemExit(f"Review new OpenSSL version: {binaries[0]}")
+            install_manifest(openssl_manifest, folder / (name + ".xcprivacy"))

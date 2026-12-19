@@ -20,3 +20,9 @@ Required reason manifest: C617.1 (container file metadata), 3B52.1 (user-selecte
 After a clean build, run `bash packaging/apple/sign_mac_dev.sh "Apple Development: James Temple (LEBAAPN4FK)"` for local testing. This copies the privacy manifest before signing.
 
 Check the demonstration above on macOS, compare historical output against the original listings and inspect the photographs. Verify dependency notices, privacy report and store metadata before distribution signing. Validate the signed installer before upload.
+
+## Embedded runtime manifests (2.0 build 5)
+
+The Python 3.13 support framework imports file-metadata, elapsed-time and disk-space APIs; the app-specific runtime manifest declares the same corresponding reasons as the app, scoped to local interpreter resources, user-selected documents, timers and visible insufficient-space errors. The final distribution archive still needs its privacy report and required-reason usage review.
+
+Python's iOS support converts the OpenSSL-linked `_ssl` and `_hashlib` native modules into frameworks. The runtime's support package contained no sidecar manifests. The packaging step now uses the unmodified OpenSSL 3.5.10 upstream manifest from https://github.com/openssl/openssl/blob/openssl-3.5.10/os-dep/Apple/PrivacyInfo.xcprivacy (Git blob 285dd5bebae800ebccb602b9b361c2d73053b3af; OpenSSL Apache-2.0 license), following CPython's XCPrivacy packaging change https://github.com/python/cpython/commit/195d13c85e17ab5cf6ac2a6de098bbf514cae207. It places the sidecars before conversion and code signing; it rejects an unexpected version or conflicting existing manifest. This does not enable networking or alter the interpreted language.
