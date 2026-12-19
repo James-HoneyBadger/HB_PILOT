@@ -101,7 +101,7 @@ Stop interrupts a pending click or tone. A run accepts up to 2,000 graphics and 
 
 ## Mac menus and appearance
 
-Use **File** to start a program, open the selected saved program, save by name or browse examples. **Program** includes Run (⌘R), Stop (⌘.), Debug / Step (⌘D), Continue (⌘K) and the historical editor. Available commands depend on the current dialect and execution state.
+On Mac, use the system menu bar: **File → New Program** (⌘N), **Open…** (⌘O), **Save** (⌘S), and **Save As…** (⇧⌘S). Native file dialogs let you choose a location for plain UTF-8 .pilot files. The window title identifies the current file and the native edited indicator tracks unsaved changes. Opening, replacing or quitting with unsaved edits asks before discarding them. Examples and lessons open as untitled documents. The iPad workspace continues to use its existing program selector. **Program** includes Run (⌘R), Stop (⌘.), Debug / Step (⌘D), Continue (⌘K) and the historical editor. Available commands depend on the current dialect and execution state.
 
 Choose **Themes** or the selector at the bottom of the studio for HB Standard (cool white and teal), Contemporary Classic (warm ivory and parchment), Graphite (neutral charcoal with an amber terminal), or Deep Ocean (midnight navy with a cyan terminal). **View** adjusts text size. Both preferences are saved locally. Use **Help** for the language reference and archive, then **View → Return to Studio** (⌘1).
 

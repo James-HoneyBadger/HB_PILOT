@@ -8,8 +8,8 @@ Reviewer notes: HB PILOT is an educational programming environment based on the 
 
 Suggested demonstration: run the initial example; open Reference and load Loops; use Debug/Step/Continue; run Rainbow Chimes and click the canvas; save and reopen a program; browse the 1981 Archive.
 
-Privacy policy: https://github.com/James-HoneyBadger/HB_PILOT/blob/main/PRIVACY.md
-Support: https://github.com/James-HoneyBadger/HB_PILOT/issues
+Privacy policy: https://honeybadgeruniverse.com/apps/hb-pilot/privacy.html
+Support: https://honeybadgeruniverse.com/apps/hb-pilot/support.html
 
 Proposed App Privacy response: Data Not Collected, subject to final distribution-binary and dependency verification.
 

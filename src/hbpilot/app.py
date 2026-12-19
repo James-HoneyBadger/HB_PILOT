@@ -57,11 +57,14 @@ class PilotApp(Studio, toga.App):
             self.submit = toga.Button("Send", enabled=False, on_press=self.send)
             root.add(row(self.mode, self.run_button, self.stop_button, self.debug_button, self.resume))
             root.add(row(self.editor_button, self.reference, archive, self.submit))
+            root.add(row(self.examples, self.saved, self.open_button, self.filename,
+                         toga.Button("Save As…", on_press=self.save_program)))
         else:
-            root.add(row(self.mode, self.run_button, self.stop_button, self.debug_button,
-                         self.resume, self.editor_button, self.reference, archive))
-        root.add(row(self.examples, self.saved, self.open_button, self.filename,
-                     toga.Button("Save As…", on_press=self.save_program)))
+            root.add(row(toga.Button("Open…", on_press=self.open_document),
+                         toga.Button("Save", on_press=self.save_document),
+                         self.mode, self.run_button, self.stop_button, self.debug_button,
+                         self.resume))
+            root.add(row(self.examples, self.editor_button, self.reference, archive))
         self.watch = toga.MultilineTextInput(readonly=True, style=Pack(height=54, font_family="monospace", font_size=14))
         self.editor_area = toga.Box(children=[self.source], style=Pack(direction=COLUMN, flex=1))
         self.canvas = toga.Canvas(on_press=self.canvas_click, style=Pack(width=320, height=200, background_color="white"))
@@ -99,7 +102,9 @@ class PilotApp(Studio, toga.App):
             self.main_window._impl.native.setFrameAutosaveName("HB-PILOT-2-Studio")
         self.main_window.show()
         self.restore_layout()
-        self.source.on_change = self.color_source
+        self.source.on_change = self.color_source if PAD else self.document_changed
+        if not PAD:
+            self.update_document_title()
         self.mode.on_change = self.mode_changed
         self.mode_changed(self.mode)
 
@@ -177,6 +182,8 @@ class PilotApp(Studio, toga.App):
         self.mode_changed(self.mode)
         self.examples.text = "Choose an example…"
         self.status.text = "Run or Debug"
+        if not PAD:
+            self.reset_document()
 
     async def debug_program(self, widget):
         if self.session:
@@ -270,6 +277,8 @@ class PilotApp(Studio, toga.App):
         self.examples.text = "Examples" if self.main_window.size.width < 640 else "Examples · " + name
         self.output.value = ""
         self.status.text = "Loaded " + name + " — Run or Debug"
+        if not PAD:
+            self.reset_document()
         self.open_studio(widget)
 
     def refresh_programs(self):

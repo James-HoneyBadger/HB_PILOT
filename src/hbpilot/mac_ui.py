@@ -1,5 +1,7 @@
 """Mac menu commands and persistent editor preferences."""
+from pathlib import Path
 import toga
+from rubicon.objc import ObjCClass
 from toga.style import Pack
 from toga.style.pack import ROW, COLUMN
 from .runtime import MODES
@@ -7,9 +9,14 @@ from .terminal_input import focus_terminal
 
 from .themes import THEMES
 
-class MacStudio:
-    MENU_TITLES = ("File", "Edit", "View", "Program", "Themes", "Interpreter", "Window", "Help")
+def save_mac_document(path, source):
+    """Use Foundation safe-save semantics for user-selected sandbox URLs."""
+    data = ObjCClass("NSString").stringWithString(source).dataUsingEncoding(4)
+    if data is None or not data.writeToFile(str(path), atomically=True):
+        raise OSError("macOS could not save this program. Check access and free space.")
 
+
+class MacStudio:
     def restore_layout(self):
         self.layout_file = self.paths.config / "studio-layout-v2"
         try:
@@ -45,20 +52,12 @@ class MacStudio:
             native.setPosition((length - native.dividerThickness) / 2, ofDividerAtIndex=0)
 
     def install_window_menu(self):
-        self.menu_buttons = {}
-        self.menu_bar = toga.Box(style=Pack(direction=ROW, align_items="center",
-                                             gap=2, margin=(2, 10, 2, 10)))
-        for title in self.MENU_TITLES:
-            button = toga.Button(title, on_press=self.open_window_menu,
-                                 style=Pack(height=26, font_size=14, width=max(42, 9*len(title)+14)))
-            button._impl.native.bordered = False
-            self.menu_buttons[title] = button
-            self.menu_bar.add(button)
-        self.menu_divider = toga.Box(style=Pack(height=1, background_color="#B8BEC4"))
+        # The system menu bar is the primary Mac menu, not an imitation in the window.
         self.page_host = toga.Box(style=Pack(direction=COLUMN, flex=1))
-        self.window_shell = toga.Box(children=[self.menu_bar, self.menu_divider, self.page_host],
+        self.window_shell = toga.Box(children=[self.page_host],
                                      style=Pack(direction=COLUMN, flex=1))
         self.current_page = None
+        self.document_path = None
 
     def show_page(self, page):
         if self.current_page is page:
@@ -69,17 +68,77 @@ class MacStudio:
         self.page_host.add(page)
         self.current_page = page
 
-    def window_menu(self, title):
-        item = self._impl.native.mainMenu.itemWithTitle(title)
-        return item.submenu if item else None
+    def document_changed(self, widget=None, **kwargs):
+        self.color_source(self.source)
+        self.update_document_title()
 
-    def open_window_menu(self, button):
-        from rubicon.objc.types import NSPoint
-        menu = self.window_menu(button.text)
-        if menu is not None:
-            native = button._impl.native
-            y = native.bounds.size.height if native.isFlipped() else 0
-            menu.popUpMenuPositioningItem(None, atLocation=NSPoint(0, y), inView=native)
+    def update_document_title(self):
+        name = self.document_path.name if self.document_path else "Untitled"
+        self.main_window.title = f"{name} — HB PILOT 2"
+        self.main_window._impl.native.documentEdited = self.source.value != self.clean
+
+    def reset_document(self):
+        self.document_path = None
+        self.update_document_title()
+
+    async def on_exit(self):
+        return await self.replace_ok()
+
+    async def open_document(self, command):
+        self.open_studio(command)
+        initial = self.document_path.parent if self.document_path else self.folder
+        try:
+            path = await self.main_window.dialog(toga.OpenFileDialog(
+                "Open PILOT Program", initial_directory=initial if initial.is_dir() else None,
+                file_types=["pilot"]))
+            if path is None:
+                return
+            path = Path(path)
+            source = path.read_text(encoding="utf-8-sig")
+            if not await self.prepare_replacement():
+                return
+            self.document_path = path
+            self.source.value = self.clean = source
+            self.filename.value = path.stem
+            self.examples.text = "Choose an example…"
+            self.output.value = self.watch.value = ""
+            self.status.text = "Opened " + path.name
+            self.update_document_title()
+            self.source.focus()
+        except (OSError, ValueError) as error:
+            await self.main_window.dialog(toga.ErrorDialog("Cannot open program", str(error)))
+
+    async def save_document(self, command):
+        if self.document_path is None:
+            await self.save_document_as(command)
+        else:
+            await self.write_document(self.document_path)
+
+    async def save_document_as(self, command):
+        self.open_studio(command)
+        hint = self.document_path or self.folder / (self.filename.value or "Untitled")
+        if hint.suffix.lower() != ".pilot":
+            hint = hint.with_suffix(".pilot")
+        if not hint.parent.is_dir():
+            hint = Path(hint.name)
+        path = await self.main_window.dialog(toga.SaveFileDialog(
+            "Save PILOT Program As", suggested_filename=hint, file_types=["pilot"]))
+        if path is not None:
+            await self.write_document(Path(path))
+
+    async def write_document(self, path):
+        try:
+            if path.is_symlink():
+                raise ValueError("Choose a regular file.")
+            source = self.source.value
+            save_mac_document(path, source)
+            self.document_path = path
+            self.clean = source
+            self.filename.value = path.stem
+            self.status.text = "Saved " + path.name
+            self.update_document_title()
+        except (OSError, ValueError) as error:
+            await self.main_window.dialog(toga.ErrorDialog("Cannot save program", str(error)))
 
     def install_menus(self):
         self.prefs = self.paths.config / "appearance.txt"
@@ -104,10 +163,10 @@ class MacStudio:
             self.commands.add(cmd)
 
         add(group.FILE, "New Program", self.new_program, "n")
-        add(group.FILE, "Open Selected Program", self.from_studio(self.open_program), "o")
-        add(group.FILE, "Save Program…", self.from_studio(self.save_program), "s")
+        add(group.FILE, "Open…", self.open_document, "o")
+        add(group.FILE, "Save", self.save_document, "s")
+        add(group.FILE, "Save As…", self.save_document_as, toga.Key.SHIFT + "s")
         add(group.FILE, "Choose Example…", self.browse_examples)
-        add(group.FILE, "Refresh Saved Programs", lambda c: self.refresh_programs())
         add(group.VIEW, "Return to Studio", self.open_studio, "1")
         add(group.VIEW, "Side by Side", self.side_by_side, "2")
         add(group.VIEW, "Stacked", self.stacked, "3")
@@ -143,9 +202,9 @@ class MacStudio:
                 command.enabled = self.input_waiting
             elif name in MODES or name == "Refresh Saved Programs":
                 command.enabled = not self.session
-            elif name in ("New Program", "Open Selected Program", "Choose Example…"):
+            elif name in ("New Program", "Open…", "Choose Example…"):
                 command.enabled = True
-            elif name in ("Save Program…", "Language Reference", "1981 Archive", "Run"):
+            elif name in ("Save", "Save As…", "Language Reference", "1981 Archive", "Run"):
                 command.enabled = not self.session
 
     def from_studio(self, action):
@@ -162,6 +221,7 @@ class MacStudio:
             self.saved.value = "My Programs"
             self.examples.text = "Choose an example…"
             self.status.text = "Ready"
+            self.reset_document()
             self.source.focus()
 
     def focus_editor(self):
@@ -208,8 +268,6 @@ class MacStudio:
         self.studio.style.background_color = workspace
         if hasattr(self, "window_shell"):
             self.window_shell.style.background_color = workspace
-            self.menu_bar.style.background_color = bar
-            self.menu_divider.style.background_color = divider
         self.run_button.style.background_color = accent
         def tint(box):
             for child in box.children:
