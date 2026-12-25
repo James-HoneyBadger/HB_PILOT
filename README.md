@@ -69,3 +69,5 @@ Use **File** to start a program, open the selected saved program, save by name o
 Choose **Themes** or the selector at the bottom of the studio for HB Standard, Contemporary Classic, Green Screen, Amber or Sinclair. **View** adjusts text size. Both preferences are saved locally. Use **Help** for the language reference and archive, then **View → Return to Studio** (⌘1).
 
 [App support](https://honeybadgeruniverse.com/apps/hb-pilot/support.html) · [Privacy policy](https://honeybadgeruniverse.com/apps/hb-pilot/privacy.html)
+
+The personal Apple edition is distributed under [MIT](LICENSE), with separate historical photograph and third-party terms documented in [NOTICE.md](NOTICE.md).
