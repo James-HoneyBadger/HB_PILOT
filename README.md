@@ -1,5 +1,9 @@
 # HB PILOT for macOS
 
+<!-- hbu-portfolio-badges -->
+[![License](https://img.shields.io/github/license/James-HoneyBadger/HB_PILOT)](https://github.com/James-HoneyBadger/HB_PILOT/blob/main/LICENSE)
+<!-- /hbu-portfolio-badges -->
+
 [Project Wiki](https://github.com/James-HoneyBadger/HB_PILOT/wiki)
 
 A personal project by James Temple, continuing his 1981 FREDDIE PILOT editor and interpreter exclusively on macOS.
