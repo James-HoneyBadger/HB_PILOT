@@ -1,7 +1,7 @@
 # HB PILOT for macOS
 
 <!-- hbu-portfolio-badges -->
-[![License](https://img.shields.io/github/license/James-HoneyBadger/HB_PILOT)](https://github.com/James-HoneyBadger/HB_PILOT/blob/main/LICENSE)
+[![Apple build](https://github.com/James-HoneyBadger/HB_PILOT/actions/workflows/apple-build.yml/badge.svg?branch=main)](https://github.com/James-HoneyBadger/HB_PILOT/actions/workflows/apple-build.yml) [![License](https://img.shields.io/github/license/James-HoneyBadger/HB_PILOT)](https://github.com/James-HoneyBadger/HB_PILOT/blob/main/LICENSE)
 <!-- /hbu-portfolio-badges -->
 
 [Project Wiki](https://github.com/James-HoneyBadger/HB_PILOT/wiki)
