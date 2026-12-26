@@ -1,5 +1,7 @@
 # HB PILOT for macOS
 
+[Project Wiki](https://github.com/James-HoneyBadger/HB_PILOT/wiki)
+
 A personal project by James Temple, continuing his 1981 FREDDIE PILOT editor and interpreter exclusively on macOS.
 
 This repository is dedicated to the macOS app. The cross-platform and embedded implementations remain at [HB PILOT upstream](https://github.com/HoneyBadgerUniverseLLC/HB_PILOT). The preserved engines are pinned in `UPSTREAM_REVISION`.
